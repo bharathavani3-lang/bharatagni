@@ -1,0 +1,33 @@
+# Node dependencies
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Android build outputs & local config
+android/app/build/
+android/.gradle/
+android/local.properties
+*.apk
+*.aar
+
+# iOS builds, Pods, and certificates
+ios/Pods/
+ios/build/
+*.xcworkspace
+*.ipa
+.xcode.env.local
+
+# System & OS files
+.DS_Store
+Thumbs.db
+
+# VS Code settings
+.vscode/
+
+# Environment configs / Secrets
+.env
+.env.local
+.env.*.local
+
+# Vite production build outputs
+dist/

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BharatAgni – Modern Signup & OTP Flow</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            outfit: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            saffron: {
+              50: '#fff3ec',
+              100: '#ffe3d4',
+              200: '#ffc3a8',
+              300: '#ff9870',
+              400: '#ff6033',
+              500: '#ff3700', // Saffron
+              600: '#d92300',
+              700: '#b31500',
+            },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Premium Glassmorphic Card Styling */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+    
+    /* Elegant Page Transitions */
+    .view-card {
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .hidden-view {
+      opacity: 0;
+      transform: translateY(20px) scale(0.95);
+      pointer-events: none;
+      position: absolute;
+    }
+    
+    /* Custom input outline animation */
+    .animated-input:focus {
+      box-shadow: 0 0 0 3px rgba(255, 96, 0, 0.15);
+    }
+
+    /* Pulse animation for active dot */
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+    .pulse-dot {
+      animation: pulse 1.5s infinite;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 min-h-screen font-sans flex items-center justify-center p-4 relative overflow-hidden select-none">
+
+  <!-- Decorative Modern Geometry Background Elements -->
+  <div class="absolute -top-32 -left-32 w-96 h-96 bg-orange-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
+  <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-amber-300 rounded-full mix-blend-multiply filter blur-3xl opacity-40 animate-blob"></div>
+  
+  <!-- Outer Wrapper with Fixed Heights to Avoid Jumpiness -->
+  <div class="relative w-full max-w-md min-h-[580px] flex items-center justify-center">
+
+    <!-- VIEW 1: SIGNUP VIEW -->
+    <div id="signup-card" class="view-card glass-card w-full rounded-3xl shadow-2xl p-8 md:p-10 flex flex-col justify-between">
+      
+      <!-- Brand Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600 text-white font-outfit font-extrabold text-2xl shadow-lg shadow-orange-500/30 mb-3">
+          🔥
+        </div>
+        <h2 class="font-outfit text-3xl font-extrabold text-slate-800 tracking-tight">Create Account</h2>
+        <p class="text-slate-500 text-sm mt-1">Start your safety journey with BharatAgni</p>
+      </div>
+
+      <!-- Form Inputs -->
+      <form id="signup-form" onsubmit="handleSignupSubmit(event)" class="space-y-5">
+        
+        <!-- Name Field -->
+        <div>
+          <label class="block text-slate-600 text-xs font-semibold uppercase tracking-wider mb-2" for="signup-name">Full Name</label>
+          <input 
+            type="text" 
+            id="signup-name" 
+            required 
+            placeholder="John Doe"
+            class="animated-input w-full px-4 py-3 rounded-xl bg-slate-50/50 border border-slate-200/80 text-slate-800 placeholder-slate-400 font-medium text-sm outline-none transition duration-300 focus:border-orange-500 focus:bg-white"
+          />
+        </div>
+
+        <!-- Email Field -->
+        <div>
+          <label class="block text-slate-600 text-xs font-semibold uppercase tracking-wider mb-2" for="signup-email">Email Address</label>
+          <input 
+            type="email" 
+            id="signup-email" 
+            required 
+            placeholder="user@example.com"
+            class="animated-input w-full px-4 py-3 rounded-xl bg-slate-50/50 border border-slate-200/80 text-slate-800 placeholder-slate-400 font-medium text-sm outline-none transition duration-300 focus:border-orange-500 focus:bg-white"
+          />
+        </div>
+
+        <!-- Password Field -->
+        <div>
+          <label class="block text-slate-600 text-xs font-semibold uppercase tracking-wider mb-2" for="signup-password">Password</label>
+          <div class="relative">
+            <input 
+              type="password" 
+              id="signup-password" 
+              required 
+              placeholder="••••••••"
+              class="animated-input w-full pl-4 pr-12 py-3 rounded-xl bg-slate-50/50 border border-slate-200/80 text-slate-800 placeholder-slate-400 font-medium text-sm outline-none transition duration-300 focus:border-orange-500 focus:bg-white"
+            />
+            <button 
+              type="button" 
+              onclick="togglePasswordVisibility()" 
+              class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none transition"
+              id="toggle-password-btn"
+            >
+              <!-- Eye SVG -->
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button 
+          type="submit" 
+          class="w-full py-3.5 px-4 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-semibold rounded-xl shadow-lg shadow-orange-500/20 active:scale-[0.98] transition-all duration-150 mt-6 flex items-center justify-center gap-2"
+        >
+          <span>Create Account</span>
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+          </svg>
+        </button>
+      </form>
+
+      <!-- Footer Link -->
+      <div class="text-center mt-8">
+        <a href="#" class="text-slate-400 hover:text-orange-500 text-xs font-semibold tracking-wide transition duration-200">
+          ALREADY HAVE AN ACCOUNT? LOG IN
+        </a>
+      </div>
+
+    </div>
+
+
+    <!-- VIEW 2: OTP VERIFICATION VIEW -->
+    <div id="otp-card" class="view-card glass-card w-full rounded-3xl shadow-2xl p-8 md:p-10 flex flex-col justify-between hidden-view">
+      
+      <!-- Brand Header -->
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-orange-50 text-orange-500 text-2xl shadow-inner mb-3">
+          ✉️
+        </div>
+        <h2 class="font-outfit text-3xl font-extrabold text-slate-800 tracking-tight">Verify Your Email</h2>
+        <p class="text-slate-500 text-sm mt-2 px-2">
+          We've sent a 6-digit verification code to <span id="masked-email" class="font-semibold text-slate-700">r***@example.com</span>
+        </p>
+      </div>
+
+      <!-- OTP Form -->
+      <form id="otp-form" onsubmit="handleOtpVerify(event)" class="space-y-8">
+        
+        <!-- OTP Input Row -->
+        <div class="flex justify-between items-center gap-2 my-6">
+          <input 
+            type="text" 
+            pattern="[0-9]"
+            inputmode="numeric"
+            maxlength="1" 
+            class="otp-input w-12 h-14 rounded-xl border-2 border-slate-200 text-center font-outfit text-2xl font-bold text-slate-800 outline-none bg-slate-50/50 transition-all focus:border-orange-500 focus:bg-white" 
+            required
+            autoFocus
+          />
+          <input 
+            type="text" 
+            pattern="[0-9]"
+            inputmode="numeric"
+            maxlength="1" 
+            class="otp-input w-12 h-14 rounded-xl border-2 border-slate-200 text-center font-outfit text-2xl font-bold text-slate-800 outline-none bg-slate-50/50 transition-all focus:border-orange-500 focus:bg-white" 
+            required
+          />
+          <input 
+            type="text" 
+            pattern="[0-9]"
+            inputmode="numeric"
+            maxlength="1" 
+            class="otp-input w-12 h-14 rounded-xl border-2 border-slate-200 text-center font-outfit text-2xl font-bold text-slate-800 outline-none bg-slate-50/50 transition-all focus:border-orange-500 focus:bg-white" 
+            required
+          />
+          <input 
+            type="text" 
+            pattern="[0-9]"
+            inputmode="numeric"
+            maxlength="1" 
+            class="otp-input w-12 h-14 rounded-xl border-2 border-slate-200 text-center font-outfit text-2xl font-bold text-slate-800 outline-none bg-slate-50/50 transition-all focus:border-orange-500 focus:bg-white" 
+            required
+          />
+          <input 
+            type="text" 
+            pattern="[0-9]"
+            inputmode="numeric"
+            maxlength="1" 
+            class="otp-input w-12 h-14 rounded-xl border-2 border-slate-200 text-center font-outfit text-2xl font-bold text-slate-800 outline-none bg-slate-50/50 transition-all focus:border-orange-500 focus:bg-white" 
+            required
+          />
+          <input 
+            type="text" 
+            pattern="[0-9]"
+            inputmode="numeric"
+            maxlength="1" 
+            class="otp-input w-12 h-14 rounded-xl border-2 border-slate-200 text-center font-outfit text-2xl font-bold text-slate-800 outline-none bg-slate-50/50 transition-all focus:border-orange-500 focus:bg-white" 
+            required
+          />
+        </div>
+
+        <!-- Verification Button -->
+        <button 
+          type="submit" 
+          class="w-full py-3.5 px-4 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-semibold rounded-xl shadow-lg shadow-orange-500/20 active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2"
+        >
+          <span>Verify & Proceed</span>
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z" />
+          </svg>
+        </button>
+      </form>
+
+      <!-- Resend Area & Timer -->
+      <div class="text-center mt-6 space-y-2">
+        <p id="countdown-text" class="text-slate-400 text-xs font-semibold tracking-wide">
+          RESEND CODE IN <span id="timer" class="text-orange-500 font-bold">0:59</span>
+        </p>
+        <button 
+          id="resend-btn" 
+          disabled 
+          onclick="handleResendOTP()"
+          class="text-xs font-bold text-slate-300 cursor-not-allowed select-none transition duration-200 hover:text-orange-600 focus:outline-none"
+        >
+          RESEND OTP
+        </button>
+      </div>
+
+      <!-- Navigation Link -->
+      <div class="text-center mt-6">
+        <button onclick="switchView('signup')" class="text-slate-400 hover:text-orange-500 text-xs font-semibold tracking-wide transition duration-200">
+          ← BACK TO SIGNUP
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Real-time Verification Success Modal -->
+  <div id="success-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-8 text-center shadow-2xl transform scale-95 transition-all duration-300">
+      <div class="w-16 h-16 bg-green-100 text-green-500 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+        ✓
+      </div>
+      <h3 class="font-outfit text-2xl font-extrabold text-slate-800">Verification Successful</h3>
+      <p class="text-slate-500 text-sm mt-2">Welcome to BharatAgni! Your account has been securely verified and created.</p>
+      <button 
+        onclick="closeSuccessModal()"
+        class="w-full mt-6 py-3 px-4 bg-green-500 hover:bg-green-600 text-white font-semibold rounded-xl shadow-lg shadow-green-500/20 active:scale-[0.98] transition-all duration-150"
+      >
+        Go to Dashboard
+      </button>
+    </div>
+  </div>
+
+
+  <!-- CORE JAVASCRIPT LOGIC -->
+  <script>
+    // In-memory data store for the user profile registration flow
+    let userDetails = {
+      name: '',
+      email: '',
+      password: ''
+    };
+
+    // Countdown and Timer Variables
+    let timerInterval = null;
+    const initialCountdown = 59; // 59 seconds limit
+
+    // Handle View Switching
+    function switchView(viewName) {
+      const signupCard = document.getElementById('signup-card');
+      const otpCard = document.getElementById('otp-card');
+
+      if (viewName === 'otp') {
+        signupCard.classList.add('hidden-view');
+        otpCard.classList.remove('hidden-view');
+        
+        // Auto focus the first input inside the OTP grid
+        setTimeout(() => {
+          document.querySelectorAll('.otp-input')[0].focus();
+        }, 300);
+
+        // Start Resend OTP Timer
+        startCountdown();
+      } else {
+        otpCard.classList.add('hidden-view');
+        signupCard.classList.remove('hidden-view');
+        
+        // Stop timer if switching back
+        clearInterval(timerInterval);
+      }
+    }
+
+    // Toggle Password Visibility
+    function togglePasswordVisibility() {
+      const passwordInput = document.getElementById('signup-password');
+      const toggleBtn = document.getElementById('toggle-password-btn');
+      
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        toggleBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.815 7.815 3 3m-3-3-3.671-3.671m0 0a3 3 0 0 1-4.243-4.243m4.242 4.242L9.88 9.88" />
+          </svg>
+        `;
+      } else {
+        passwordInput.type = 'password';
+        toggleBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+          </svg>
+        `;
+      }
+    }
+
+    // Mask Email (e.g., john.doe@example.com -> j***e@example.com)
+    function maskEmailAddress(email) {
+      const parts = email.split('@');
+      if (parts.length !== 2) return email;
+      const username = parts[0];
+      const domain = parts[1];
+      if (username.length <= 2) return `${username[0]}***@${domain}`;
+      return `${username[0]}***${username[username.length - 1]}@${domain}`;
+    }
+
+    // Handle Signup Form Submission
+    function handleSignupSubmit(event) {
+      event.preventDefault();
+      
+      const name = document.getElementById('signup-name').value;
+      const email = document.getElementById('signup-email').value;
+      const password = document.getElementById('signup-password').value;
+
+      // Save credentials in temporary userDetails store
+      userDetails = { name, email, password };
+
+      // Set masked email on the verification screen
+      document.getElementById('masked-email').innerText = maskEmailAddress(email);
+
+      // Transition to OTP Page
+      switchView('otp');
+    }
+
+    // Start Countdown Timer
+    function startCountdown() {
+      clearInterval(timerInterval);
+      
+      const countdownText = document.getElementById('countdown-text');
+      const timerSpan = document.getElementById('timer');
+      const resendBtn = document.getElementById('resend-btn');
+
+      resendBtn.disabled = true;
+      resendBtn.classList.remove('text-orange-500', 'hover:text-orange-600', 'cursor-pointer');
+      resendBtn.classList.add('text-slate-300', 'cursor-not-allowed');
+      countdownText.classList.remove('hidden');
+
+      let currentSeconds = initialCountdown;
+
+      timerInterval = setInterval(() => {
+        currentSeconds--;
+        
+        // Format as M:SS
+        const minutes = Math.floor(currentSeconds / 60);
+        const seconds = currentSeconds % 60;
+        timerSpan.innerText = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+
+        if (currentSeconds <= 0) {
+          clearInterval(timerInterval);
+          
+          // Disable timer message & Enable Resend Button
+          countdownText.classList.add('hidden');
+          resendBtn.disabled = false;
+          resendBtn.classList.remove('text-slate-300', 'cursor-not-allowed');
+          resendBtn.classList.add('text-orange-500', 'hover:text-orange-600', 'cursor-pointer');
+        }
+      }, 1000);
+    }
+
+    // Handle Resend OTP Request
+    function handleResendOTP() {
+      // Simulate Resending API Trigger
+      alert(`A fresh 6-digit OTP code has been dispatched to ${userDetails.email}!`);
+      
+      // Clear inputs
+      document.querySelectorAll('.otp-input').forEach(input => input.value = '');
+      document.querySelectorAll('.otp-input')[0].focus();
+
+      // Restart Countdown
+      startCountdown();
+    }
+
+    // Handle OTP Form Verification
+    function handleOtpVerify(event) {
+      event.preventDefault();
+      
+      const otpInputs = document.querySelectorAll('.otp-input');
+      const code = Array.from(otpInputs).map(input => input.value).join('');
+
+      if (code.length < 6) {
+        alert('Please fill out all 6 digits of the OTP.');
+        return;
+      }
+
+      // Simulate Verification success for the frontend demo
+      showSuccessModal();
+    }
+
+    // Modal Control functions
+    function showSuccessModal() {
+      const modal = document.getElementById('success-modal');
+      const card = modal.querySelector('div');
+      
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      card.classList.remove('scale-95');
+      card.classList.add('scale-100');
+    }
+
+    function closeSuccessModal() {
+      const modal = document.getElementById('success-modal');
+      const card = modal.querySelector('div');
+      
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      card.classList.remove('scale-100');
+      card.classList.add('scale-95');
+      
+      // Redirect back to registration or dashboard
+      location.reload();
+    }
+
+    // ==========================================
+    // 💡 ULTRA SECURE & ACCESSIBLE OTP INPUT UX BEHAVIOR
+    // ==========================================
+    document.addEventListener("DOMContentLoaded", () => {
+      const inputs = document.querySelectorAll('.otp-input');
+
+      inputs.forEach((input, index) => {
+        
+        // 1. Move focus forward as keys are entered
+        input.addEventListener('input', (e) => {
+          const value = e.target.value;
+          
+          // Clear any characters that are not positive integers
+          e.target.value = value.replace(/[^0-9]/g, '');
+
+          if (e.target.value && index < inputs.length - 1) {
+            inputs[index + 1].focus();
+          }
+        });
+
+        // 2. Allow backspacing to delete and focus backward
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace') {
+            if (!e.target.value && index > 0) {
+              // Target current box has empty input, focus previous box and wipe it
+              inputs[index - 1].focus();
+              inputs[index - 1].value = '';
+            } else {
+              // Just empty current box
+              e.target.value = '';
+            }
+          }
+        });
+
+        // 3. Prevent pasting issues / autofill paste support
+        input.addEventListener('paste', (e) => {
+          e.preventDefault();
+          const pasteData = e.clipboardData.getData('text').trim();
+          
+          // Filter digits only
+          const digits = pasteData.replace(/[^0-9]/g, '').slice(0, 6);
+          
+          digits.split('').forEach((char, i) => {
+            if (inputs[i]) {
+              inputs[i].value = char;
+              if (inputs[i + 1]) {
+                inputs[i + 1].focus();
+              }
+            }
+          });
+        });
+
+      });
+    });
+  </script>
+</body>
+</html>
