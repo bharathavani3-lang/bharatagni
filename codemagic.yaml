@@ -1,0 +1,36 @@
+workflows:
+  react-native-ios:
+    name: React Native iOS
+    instance_type: mac_mini_m1
+    max_build_duration: 120
+    environment:
+      node: latest
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - push
+      branches:
+        - main
+    scripts:
+      - name: Install npm dependencies
+        script: |
+          cd bharathavani-rn
+          npm install
+      - name: CocoaPods installation
+        script: |
+          cd bharathavani-rn/ios
+          pod install
+      - name: Build iOS Package (Archive)
+        script: |
+          cd bharathavani-rn
+          xcodebuild -workspace ios/HelloWorld.xcworkspace \
+            -scheme HelloWorld \
+            -configuration Release \
+            -sdk iphoneos \
+            archive \
+            -archivePath $CM_BUILD_DIR/HelloWorld.xcarchive \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+    artifacts:
+      - $CM_BUILD_DIR/HelloWorld.xcarchive
