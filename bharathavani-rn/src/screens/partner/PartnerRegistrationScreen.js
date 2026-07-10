@@ -15,15 +15,19 @@ import { Colors, Typography, Spacing, Shadows, Radius } from '../../theme';
 import { useAuth } from '../../hooks/useAuth';
 
 const PARTNER_TYPES = [
-  { id: 'hospital', label: 'HOSPITAL', icon: '🏥', desc: 'Emergency rooms, specialized clinics, and trauma care facilities.' },
-  { id: 'ambulance', label: 'AMBULANCE SERVICE', icon: '🚑', desc: 'Private and government emergency response vehicle operators.' },
-  { id: 'garage', label: 'GARAGE', icon: '🔧', desc: 'Mechanical repair, body shops, and maintenance centers.' },
-  { id: 'towing', label: 'TOWING SERVICE', icon: '🛞', desc: '24/7 roadside recovery and vehicle transport services.' },
-  { id: 'mobile_fuel_ev', label: 'MOBILE FUEL/EV STATION', icon: '⛽⚡', desc: 'Mobile fuel delivery vehicles and emergency electric vehicle charge units.' },
-  { id: 'pharmacy', label: 'PHARMACY', icon: '💊', desc: 'Medical dispensaries and 24-hour pharmaceutical providers.' },
-  { id: 'mobile_toilets', label: 'PUBLIC MOBILE TOILETS', icon: '🚾', desc: 'Mobile sanitation vans and public restroom utilities near highways.' },
-  { id: 'accommodation', label: 'ACCOMMODATION', icon: '🏨', desc: 'Hotels, motels, and rest houses for stranded travelers.' },
-  { id: 'restaurant', label: 'RESTAURANT', icon: '🍴', desc: 'Eateries, cafes, and highway dhabas providing essential nutrition.' }
+  { id: 'police', label: 'POLICE', icon: '👮', desc: 'Official law enforcement and highway police stations.' },
+  { id: 'ambulance', label: 'AMBULANCE PROVIDER', icon: '🚑', desc: 'Emergency ambulance responders and medical transport.' },
+  { id: 'hospital', label: 'HOSPITAL', icon: '🏢', desc: 'Trauma centers, ICU facilities, and multi-speciality hospitals.' },
+  { id: 'mobile_hospital', label: 'MOBILE HOSPITAL SERVICE', icon: '🏥', desc: 'First aid vans and clinical emergency response vehicles.' },
+  { id: 'fire_rescue', label: 'FIRE & RESCUE', icon: '🚒', desc: 'Fire protection, vehicle extraction, and rescue units.' },
+  { id: 'garage_mechanic', label: 'GARAGE & MECHANIC', icon: '🔧', desc: 'Mechanical tuning, roadside repairs, and component services.' },
+  { id: 'towing', label: 'TOWING COMPANY', icon: '🛞', desc: 'Flatbeds, under-lifts, and vehicle extraction services.' },
+  { id: 'fuel_delivery', label: 'FUEL DELIVERY PROVIDER', icon: '⛽', desc: 'Mobile petrol, diesel, and gas delivery vehicles.' },
+  { id: 'ev_charging', label: 'EV CHARGING PROVIDER', icon: '⚡', desc: 'Emergency EV backup power charging units.' },
+  { id: 'restaurant', label: 'RESTAURANT & FOOD COURT', icon: '🍴', desc: 'Food courts, highway dhabas, and nutrition providers.' },
+  { id: 'accommodation', label: 'ACCOMMODATION PROVIDER', icon: '🏨', desc: 'Hotels, motels, rooms, and rest stops for commuters.' },
+  { id: 'pharmacy', label: 'PHARMACY', icon: '💊', desc: 'Emergency drug stores and pharmaceutical dispensaries.' },
+  { id: 'roadside_assistance', label: 'ROADSIDE ASSISTANCE', icon: '🛣️', desc: 'Integrated tire repair, battery jumps, and roadside recovery.' },
 ];
 
 const darkMapStyle = [

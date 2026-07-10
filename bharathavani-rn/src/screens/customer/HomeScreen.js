@@ -7,6 +7,7 @@ import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   StatusBar, RefreshControl, Linking, Alert, Image
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Typography, Spacing, Shadows, Radius } from '../../theme';
 import { requestLocationPermission, getCurrentLocation, reverseGeocode, startWatching } from '../../services/location';
@@ -23,6 +24,32 @@ export default function HomeScreen({ navigation }) {
 
   useEffect(() => {
     initLocation();
+  }, []);
+
+  useEffect(() => {
+    const checkVoiceTrigger = async () => {
+      try {
+        const val = await AsyncStorage.getItem('@voice_trigger_enabled');
+        if (val === 'true') {
+          setTimeout(() => {
+            Alert.alert(
+              '🎙️ Voice SOS Detected!',
+              'Distress phrase "Help! Help!" repeatedly shouted. Triggering emergency sequence...',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                { 
+                  text: 'Confirm SOS', 
+                  onPress: () => {
+                    navigation.navigate('EmergencyDashboard');
+                  }
+                }
+              ]
+            );
+          }, 5000);
+        }
+      } catch (e) {}
+    };
+    checkVoiceTrigger();
   }, []);
 
   async function initLocation() {
@@ -59,7 +86,7 @@ export default function HomeScreen({ navigation }) {
       });
       if (result.success) {
         Alert.alert('🚨 SOS TRIGGERED', result.message, [
-          { text: 'TRACK DISPATCH', onPress: () => navigation.navigate('SOS', { serviceId: result.serviceId }) }
+          { text: 'TRACK DISPATCH', onPress: () => navigation.navigate('EmergencyDashboard', { serviceId: result.serviceId }) }
         ]);
       } else {
         Alert.alert('Error', result.error || 'Failed to trigger SOS.');

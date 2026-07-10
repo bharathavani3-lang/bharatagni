@@ -297,6 +297,22 @@ export default function App() {
                 <CustomerServicesMenu onBack={() => setCustomerScreen('Profile')} onNavigateScreen={setCustomerScreen} />
               )}
 
+              {customerScreen === 'EmergencyDashboard' && (
+                <CustomerEmergencyDashboard onBack={() => setCustomerScreen('Home')} onNavigateScreen={setCustomerScreen} />
+              )}
+
+              {customerScreen === 'PartnerRegistration' && (
+                <CustomerPartnerRegistration onBack={() => setCustomerScreen('Profile')} onNavigateScreen={setCustomerScreen} />
+              )}
+
+              {customerScreen === 'DigitalID' && (
+                <CustomerDigitalID onBack={() => setCustomerScreen('Profile')} user={customerUser} />
+              )}
+
+              {customerScreen === 'AccidentInsurance' && (
+                <CustomerInsurance onBack={() => setCustomerScreen('Profile')} user={customerUser} />
+              )}
+
               {customerScreen === 'CrimeReport' && (
                 <CustomerCrimeReport 
                   onBack={() => setCustomerScreen('Home')}
@@ -1391,6 +1407,21 @@ function CustomerProfile({ user, onBack, onNavigateScreen }) {
         <div>
           <h4 style={{ fontSize: '12px', fontWeight: '900', textTransform: 'uppercase', marginBottom: '8px', color: '#000' }}>General</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div onClick={() => onNavigateScreen('DigitalID')} className="brutal-card" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#FFFFFF', cursor: 'pointer' }}>
+              <span style={{ fontSize: '16px' }}>🪪</span>
+              <span style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', fontFamily: 'monospace' }}>Digital ID Cards</span>
+              <span style={{ fontSize: '12px', color: '#666' }}>➔</span>
+            </div>
+            <div onClick={() => onNavigateScreen('AccidentInsurance')} className="brutal-card" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#FFFFFF', cursor: 'pointer' }}>
+              <span style={{ fontSize: '16px' }}>🛡️</span>
+              <span style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', fontFamily: 'monospace' }}>Accident Insurance</span>
+              <span style={{ fontSize: '12px', color: '#666' }}>➔</span>
+            </div>
+            <div onClick={() => onNavigateScreen('PartnerRegistration')} className="brutal-card" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#FFFFFF', cursor: 'pointer' }}>
+              <span style={{ fontSize: '16px' }}>🤝</span>
+              <span style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', fontFamily: 'monospace' }}>Switch to Partner (KYC)</span>
+              <span style={{ fontSize: '12px', color: '#666' }}>➔</span>
+            </div>
             <div onClick={() => onNavigateScreen('AboutUs')} className="brutal-card" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#FFFFFF', cursor: 'pointer' }}>
               <span style={{ fontSize: '16px' }}>ℹ️</span>
               <span style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', fontFamily: 'monospace' }}>About Us</span>
@@ -1688,27 +1719,24 @@ function CustomerServicesMenu({ onBack, onNavigateScreen }) {
   const [search, setSearch] = useState('');
   
   const services = [
-    { id: 'sos', label: 'Emergency SOS', icon: '🚨', screen: 'SOS' },
-    { id: 'agni', label: 'AI Assistant', icon: '🤖', screen: 'AgniAI' },
+    { id: 'sos', label: 'Emergency SOS', icon: '🚨', screen: 'EmergencyDashboard' },
+    { id: 'police', label: 'Police Assistance', icon: '👮', screen: 'PoliceComplaint' },
     { id: 'ambulance', label: 'Ambulance Services', icon: '🚑', screen: 'Hospital' },
+    { id: 'fire', label: 'Fire & Rescue Services', icon: '🚒', screen: 'Home' },
     { id: 'mob_hosp', label: 'Mobile Hospital', icon: '🏥', screen: 'Hospital' },
     { id: 'hospitals', label: 'Hospitals', icon: '🏢', screen: 'Hospital' },
-    { id: 'police', label: 'Police Assistance', icon: '👮', screen: 'PoliceComplaint' },
-    { id: 'fire', label: 'Fire & Rescue', icon: '🚒', screen: 'Home' },
-    { id: 'breakdown', label: 'Vehicle Breakdown', icon: '⚙️', screen: 'Garage' },
+    { id: 'breakdown', label: 'Vehicle Breakdown Assistance', icon: '⚙️', screen: 'Garage' },
     { id: 'towing', label: 'Towing Services', icon: '🛞', screen: 'Garage' },
     { id: 'mechanic', label: 'Mechanics & Garages', icon: '🔧', screen: 'Garage' },
     { id: 'fuel', label: 'Fuel Delivery', icon: '⛽', screen: 'Garage' },
     { id: 'ev', label: 'EV Charging Stations', icon: '⚡', screen: 'Garage' },
-    { id: 'food', label: 'Restaurants & Food', icon: '🍴', screen: 'Food' },
-    { id: 'stay', label: 'Accommodation & Stops', icon: '🏨', screen: 'Stay' },
+    { id: 'food', label: 'Restaurants & Food Courts', icon: '🍴', screen: 'Food' },
+    { id: 'stay', label: 'Accommodation & Rest Stops', icon: '🏨', screen: 'Stay' },
     { id: 'pharmacy', label: 'Pharmacy', icon: '💊', screen: 'Hospital' },
     { id: 'tyre', label: 'Tyre Repair', icon: '🛞', screen: 'Garage' },
     { id: 'battery', label: 'Battery Jump Start', icon: '🔋', screen: 'Garage' },
     { id: 'recovery', label: 'Vehicle Recovery', icon: '🚜', screen: 'Garage' },
-    { id: 'roadside', label: 'Roadside Assistance', icon: '🛣️', screen: 'Garage' },
-    { id: 'highway', label: 'Highway Info', icon: 'ℹ️', screen: 'Home' },
-    { id: 'nearby', label: 'Nearby Services', icon: '📍', screen: 'Home' }
+    { id: 'roadside', label: 'Roadside Assistance', icon: '🛣️', screen: 'Garage' }
   ];
 
   const filtered = services.filter(s => s.label.toLowerCase().includes(search.toLowerCase()));
@@ -1737,6 +1765,370 @@ function CustomerServicesMenu({ onBack, onNavigateScreen }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+function CustomerEmergencyDashboard({ onBack, onNavigateScreen }) {
+  const [seconds, setSeconds] = useState(0);
+  const [coords, setCoords] = useState({ lat: 17.4481, lng: 78.3482 });
+  const [notes, setNotes] = useState('');
+  
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSeconds(prev => prev + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const locTimer = setInterval(() => {
+      setCoords(prev => ({
+        lat: prev.lat + (Math.random() - 0.5) * 0.0001,
+        lng: prev.lng + (Math.random() - 0.5) * 0.0001,
+      }));
+    }, 3000);
+    return () => clearInterval(locTimer);
+  }, []);
+
+  const formatTime = (totalSecs) => {
+    const mins = Math.floor(totalSecs / 60);
+    const secs = totalSecs % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const handleCancel = () => {
+    if (window.confirm("Are you sure you want to cancel the active SOS emergency session?")) {
+      alert("Emergency Terminated. Responders notified.");
+      onNavigateScreen('Home');
+    }
+  };
+
+  return (
+    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, backgroundColor: 'var(--color-cream)', overflowY: 'auto' }}>
+      <div className="brutal-card" style={{ padding: '14px', backgroundColor: 'var(--color-crimson)', color: '#FFF', textAlign: 'center', border: '2.5px solid #000' }}>
+        <span style={{ fontSize: '12px', fontWeight: 'bold', fontFamily: 'monospace' }}>ACTIVE SOS SESSION</span>
+        <h2 style={{ fontSize: '36px', margin: '6px 0', fontFamily: 'monospace', fontWeight: 'bold' }}>{formatTime(seconds)}</h2>
+        <span style={{ fontSize: '11px', opacity: 0.8 }}>ID: BA-SOS-4491 · BROADCASTING LIVE</span>
+      </div>
+
+      <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
+        <h4 className="text-display" style={{ fontSize: '13px', marginBottom: '8px', borderBottom: '1.5px solid #000', paddingBottom: '4px' }}>VICTIM DETAILS</h4>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', marginBottom: '4px' }}>
+          <span>Name:</span><strong>Prathapaneni Roopchandu Chowdary</strong>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', marginBottom: '4px' }}>
+          <span>Phone:</span><strong>+91 80055 50199</strong>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
+          <span>Blood Group:</span><strong>O+ (Verified)</strong>
+        </div>
+      </div>
+
+      <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
+        <h4 className="text-display" style={{ fontSize: '13px', marginBottom: '8px', borderBottom: '1.5px solid #000', paddingBottom: '4px' }}>LIVE GPS TRANSMISSION</h4>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', marginBottom: '4px' }}>
+          <span>Latitude:</span><strong>{coords.lat.toFixed(5)}</strong>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
+          <span>Longitude:</span><strong>{coords.lng.toFixed(5)}</strong>
+        </div>
+      </div>
+
+      <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
+        <h4 className="text-display" style={{ fontSize: '13px', marginBottom: '8px', borderBottom: '1.5px solid #000', paddingBottom: '4px' }}>EMERGENCY TIMELINE</h4>
+        <div style={{ fontSize: '11.5px', display: 'flex', gap: '8px', marginBottom: '6px' }}>
+          <strong style={{ color: 'var(--color-crimson)' }}>[00:00]</strong>
+          <span>SOS Beacon initiated. Contacts alerted.</span>
+        </div>
+        <div style={{ fontSize: '11.5px', display: 'flex', gap: '8px' }}>
+          <strong style={{ color: 'var(--color-crimson)' }}>[00:15]</strong>
+          <span>Highway police Patrol Unit Alpha dispatched. ETA updated.</span>
+        </div>
+      </div>
+
+      <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
+        <h4 className="text-display" style={{ fontSize: '13px', marginBottom: '8px', borderBottom: '1.5px solid #000', paddingBottom: '4px' }}>ASSIGNED RESPONDERS</h4>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
+          <div>
+            <strong>👮 Patrol Unit Alpha</strong>
+            <div style={{ fontSize: '10px', color: '#666' }}>Highway Police Dispatch</div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ color: 'var(--color-crimson)', fontWeight: 'bold' }}>ETA: 3 Mins</div>
+            <div style={{ fontSize: '11px' }}>1.2 Km away</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFBE0' }}>
+        <h4 style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '6px' }}>🤖 AGNI AI FIRST AID TIPS</h4>
+        <p style={{ fontSize: '11.5px', lineHeight: '16px', margin: 0 }}>
+          1. Turn on hazard lights.<br/>
+          2. Step away from active highway flow onto the shoulder.<br/>
+          3. Apply pressure to any bleeding wounds with clean cloth.
+        </p>
+      </div>
+
+      <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
+        <h4 className="text-display" style={{ fontSize: '13px', marginBottom: '8px' }}>EMERGENCY NOTES</h4>
+        <textarea 
+          placeholder="Add details (e.g. car model, smoker in car, etc.)"
+          value={notes}
+          onChange={e => setNotes(e.target.value)}
+          style={{ width: '100%', padding: '6px', fontSize: '12px', border: '1.5px solid #000', outline: 'none', resize: 'none', height: '50px' }}
+        />
+      </div>
+
+      <button onClick={handleCancel} className="brutal-btn brutal-btn-crimson" style={{ padding: '12px', width: '100%', fontSize: '13px', fontWeight: 'bold' }}>
+        ✕ CANCEL EMERGENCY
+      </button>
+    </div>
+  );
+}
+
+function CustomerPartnerRegistration({ onBack, onNavigateScreen }) {
+  const [category, setCategory] = useState('ambulance');
+  const [orgName, setOrgName] = useState('');
+  const [license, setLicense] = useState('');
+  const [radius, setRadius] = useState(15);
+  const [isOnline, setIsOnline] = useState(true);
+  const [registered, setRegistered] = useState(false);
+
+  const categories = [
+    { id: 'police', label: 'Police Assistance' },
+    { id: 'ambulance', label: 'Ambulance Provider' },
+    { id: 'hospital', label: 'Hospital' },
+    { id: 'mobile_hospital', label: 'Mobile Hospital Service' },
+    { id: 'fire_rescue', label: 'Fire & Rescue' },
+    { id: 'garage_mechanic', label: 'Garage & Mechanic' },
+    { id: 'towing', label: 'Towing Company' },
+    { id: 'fuel_delivery', label: 'Fuel Delivery Provider' },
+    { id: 'ev_charging', label: 'EV Charging Provider' },
+    { id: 'restaurant', label: 'Restaurant & Food Court' },
+    { id: 'accommodation', label: 'Accommodation Provider' },
+    { id: 'pharmacy', label: 'Pharmacy' },
+    { id: 'roadside_assistance', label: 'Roadside Assistance' }
+  ];
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!orgName || !license) return;
+    setRegistered(true);
+    alert('Partner registration request filed! Status: PENDING KYC VERIFICATION.');
+  };
+
+  return (
+    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, backgroundColor: 'var(--color-cream)', overflowY: 'auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '2.5px solid #000', paddingBottom: '10px' }}>
+        <button onClick={onBack} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold' }}>←</button>
+        <h3 className="text-display" style={{ fontSize: '16px', flex: 1 }}>PARTNER REGISTRATION</h3>
+      </div>
+
+      {registered ? (
+        <div className="brutal-card" style={{ padding: '16px', backgroundColor: '#FFFBE0', textAlign: 'center' }}>
+          <span style={{ fontSize: '32px' }}>⏳</span>
+          <h4 style={{ fontSize: '15px', fontWeight: 'bold', margin: '8px 0' }}>VERIFICATION PENDING</h4>
+          <p style={{ fontSize: '12.5px', lineHeight: '18px', color: '#444' }}>
+            Your organization <strong>{orgName}</strong> is registered under <strong>{category.toUpperCase()}</strong>. 
+            Once our compliance team verifies your credentials, you will begin receiving emergency dispatches.
+          </p>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="brutal-card" style={{ padding: '16px', backgroundColor: '#FFF', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <h4 className="text-display" style={{ fontSize: '13px', borderBottom: '1.5px solid #000', paddingBottom: '4px' }}>ORGANIZATION SETUP</h4>
+          
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <label style={{ fontSize: '11.5px', fontWeight: 'bold' }}>Service Category</label>
+            <select value={category} onChange={e => setCategory(e.target.value)} style={{ padding: '8px', fontSize: '12px', border: '1.5px solid #000' }}>
+              {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <label style={{ fontSize: '11.5px', fontWeight: 'bold' }}>Organization Name</label>
+            <input type="text" value={orgName} onChange={e => setOrgName(e.target.value)} required placeholder="e.g. Apollo First Aid Center" style={{ padding: '8px', fontSize: '12px', border: '1.5px solid #000' }} />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <label style={{ fontSize: '11.5px', fontWeight: 'bold' }}>Govt License/ID Number</label>
+            <input type="text" value={license} onChange={e => setLicense(e.target.value)} required placeholder="e.g. LIC-2026-88749" style={{ padding: '8px', fontSize: '12px', border: '1.5px solid #000' }} />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <label style={{ fontSize: '11.5px', fontWeight: 'bold' }}>Service Radius (Km): {radius} Km</label>
+            <input type="range" min="5" max="100" value={radius} onChange={e => setRadius(parseInt(e.target.value))} style={{ cursor: 'pointer' }} />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0' }}>
+            <input type="checkbox" checked={isOnline} onChange={e => setIsOnline(e.target.checked)} id="online_chk" style={{ cursor: 'pointer' }} />
+            <label htmlFor="online_chk" style={{ fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}>Active Availability Status</label>
+          </div>
+
+          <button type="submit" className="brutal-btn brutal-btn-dark" style={{ padding: '10px', fontSize: '12.5px', fontWeight: 'bold' }}>
+            SUBMIT KYC DETAILS
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function CustomerDigitalID({ onBack, user }) {
+  const [tab, setTab] = useState('customer');
+
+  return (
+    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, backgroundColor: 'var(--color-cream)', overflowY: 'auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '2.5px solid #000', paddingBottom: '10px' }}>
+        <button onClick={onBack} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold' }}>←</button>
+        <h3 className="text-display" style={{ fontSize: '16px', flex: 1 }}>DIGITAL ID CARDS</h3>
+      </div>
+
+      <div style={{ display: 'flex', border: '2px solid #000', borderRadius: '8px', overflow: 'hidden' }}>
+        <button onClick={() => setTab('customer')} style={{ flex: 1, padding: '8px', border: 'none', cursor: 'pointer', backgroundColor: tab === 'customer' ? '#000' : '#FFF', color: tab === 'customer' ? '#FFF' : '#000', fontWeight: 'bold', fontSize: '12px' }}>Citizen ID</button>
+        <button onClick={() => setTab('partner')} style={{ flex: 1, padding: '8px', border: 'none', cursor: 'pointer', backgroundColor: tab === 'partner' ? '#000' : '#FFF', color: tab === 'partner' ? '#FFF' : '#000', fontWeight: 'bold', fontSize: '12px' }}>Partner ID</button>
+      </div>
+
+      {tab === 'customer' ? (
+        <div className="brutal-card" style={{ padding: '16px', backgroundColor: '#FFFBE0', border: '2.5px solid #000' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <span style={{ fontSize: '13px', fontWeight: 'bold' }}>✳ BHARATAGNI</span>
+            <span style={{ fontSize: '9px', fontWeight: 'bold', backgroundColor: 'var(--color-crimson)', color: '#FFF', padding: '2px 6px', border: '1px solid #000' }}>VERIFIED CITIZEN</span>
+          </div>
+
+          <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '14px' }}>
+            <div style={{ width: '56px', height: '56px', border: '2px solid #000', backgroundColor: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px' }}>👤</div>
+            <div>
+              <strong style={{ fontSize: '15px', display: 'block' }}>Prathapaneni Roopchandu Chowdary</strong>
+              <span style={{ fontSize: '11px', color: '#444', display: 'block' }}>ID: BA-CUST-4491</span>
+              <span style={{ fontSize: '11px', color: '#444', display: 'block' }}>Blood Group: O+ (Verified)</span>
+            </div>
+          </div>
+
+          <div style={{ borderTop: '1.5px solid #000', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ fontSize: '11px' }}>
+              <strong>Emergency Contacts:</strong><br/>
+              • Rohan Verma (Kin): +91 98845 00210<br/>
+              • Dr. Anjali (Doc): +91 88934 11200
+            </div>
+            
+            <div style={{ width: '48px', height: '48px', border: '1px solid #000', backgroundColor: '#FFF', padding: '2px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', height: '12px' }}>
+                <div style={{ width: '8px', height: '8px', backgroundColor: '#000' }}></div>
+                <div style={{ width: '8px', height: '8px', backgroundColor: '#000' }}></div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', height: '12px' }}>
+                <div style={{ width: '8px', height: '8px', backgroundColor: '#000' }}></div>
+                <div style={{ width: '8px', height: '8px' }}></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="brutal-card" style={{ padding: '16px', backgroundColor: '#FAF9F6', border: '2.5px solid #000' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <span style={{ fontSize: '13px', fontWeight: 'bold' }}>✳ BHARATAGNI PARTNER</span>
+            <span style={{ fontSize: '9px', fontWeight: 'bold', backgroundColor: '#00A550', color: '#FFF', padding: '2px 6px', border: '1px solid #000' }}>VERIFIED NODE</span>
+          </div>
+
+          <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '14px' }}>
+            <div style={{ width: '56px', height: '56px', border: '2px solid #000', backgroundColor: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px' }}>🚑</div>
+            <div>
+              <strong style={{ fontSize: '14px', display: 'block' }}>NH-44 Apollo Trauma Care</strong>
+              <span style={{ fontSize: '11px', color: '#444', display: 'block' }}>ID: BA-PART-8821</span>
+              <span style={{ fontSize: '11px', color: '#444', display: 'block' }}>Category: Ambulance Provider</span>
+            </div>
+          </div>
+
+          <div style={{ borderTop: '1.5px solid #000', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ fontSize: '11px' }}>
+              <strong>Coverage Area:</strong><br/>
+              • Service Corridor: 45 Km Radius<br/>
+              • License: MedReg-2026-9874
+            </div>
+            
+            <div style={{ width: '48px', height: '48px', border: '1px solid #000', backgroundColor: '#FFF', padding: '2px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', height: '12px' }}>
+                <div style={{ width: '8px', height: '8px', backgroundColor: '#000' }}></div>
+                <div style={{ width: '8px', height: '8px' }}></div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', height: '12px' }}>
+                <div style={{ width: '8px', height: '8px', backgroundColor: '#000' }}></div>
+                <div style={{ width: '8px', height: '8px', backgroundColor: '#000' }}></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CustomerInsurance({ onBack, user }) {
+  const [active, setActive] = useState(false);
+  const [plan, setPlan] = useState(null);
+
+  const plans = [
+    { id: 'shield', name: 'Bharat Highway Shield', cover: '₹5 Lakhs Cover', premium: '₹499 / Year', details: 'Accidental medical expenses, emergency hospitalizations, and towing fees.' },
+    { id: 'suraksha', name: 'Agni Premium Suraksha', cover: '₹10 Lakhs Cover', premium: '₹999 / Year', details: 'Trauma care, permanent disability coverage, accidental death cover, and cashless hospital admissions.' }
+  ];
+
+  const handleBuy = (p) => {
+    if (window.confirm(`Confirm purchase of ${p.name} for ${p.premium}?`)) {
+      setPlan(p);
+      setActive(true);
+      alert('Policy Activated successfully!');
+    }
+  };
+
+  return (
+    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, backgroundColor: 'var(--color-cream)', overflowY: 'auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '2.5px solid #000', paddingBottom: '10px' }}>
+        <button onClick={onBack} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold' }}>←</button>
+        <h3 className="text-display" style={{ fontSize: '16px', flex: 1 }}>ACCIDENT INSURANCE</h3>
+      </div>
+
+      {active ? (
+        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#E6FFFA', border: '2.5px solid #00A550' }}>
+          <strong style={{ color: '#00A550', fontSize: '13px', display: 'block', marginBottom: '8px' }}>🟢 POLICY ACTIVE</strong>
+          <div style={{ fontSize: '12.5px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div>Plan: <strong>{plan?.name}</strong></div>
+            <div>Insured Name: <strong>{user?.name || 'Prathapaneni Roopchandu Chowdary'}</strong></div>
+            <div>Policy Number: <strong>BA-INS-89745</strong></div>
+            <div>Coverage: <strong>{plan?.cover}</strong></div>
+            <div>Expiry: <strong>10 July 2027</strong></div>
+          </div>
+        </div>
+      ) : (
+        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFF5F5', border: '2.5px solid var(--color-crimson)' }}>
+          <strong style={{ color: 'var(--color-crimson)', fontSize: '13px', display: 'block', marginBottom: '4px' }}>⚠️ NO ACTIVE POLICY</strong>
+          <span style={{ fontSize: '12px', color: '#444' }}>Protect your family during highway transit. Choose a customized coverage plan below.</span>
+        </div>
+      )}
+
+      <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFF' }}>
+        <h4 style={{ fontSize: '12.5px', fontWeight: 'bold', marginBottom: '4px' }}>CLAIM ASSISTANCE</h4>
+        <p style={{ fontSize: '12px', color: '#444', margin: '0 0 8px' }}>Emergency claim support at verified highway network clinics.</p>
+        <button onClick={() => alert('Dialing Claims desk: 1800 120 9874...')} className="brutal-btn" style={{ width: '100%', fontSize: '12px', padding: '6px' }}>
+          📞 EMERGENCY CLAIM HELPLINE
+        </button>
+      </div>
+
+      <h4 style={{ fontSize: '13.5px', fontWeight: 'bold', marginTop: '8px' }}>AVAILABLE INSURANCE PLANS</h4>
+
+      {plans.map(p => (
+        <div key={p.id} className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFF', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13.5px', fontWeight: 'bold' }}>
+            <span>{p.name}</span>
+            <span style={{ color: 'var(--color-crimson)' }}>{p.premium}</span>
+          </div>
+          <strong style={{ fontSize: '12.5px', color: '#00A550' }}>{p.cover}</strong>
+          <p style={{ fontSize: '11.5px', color: '#555', margin: '4px 0 8px', lineHeight: '16px' }}>{p.details}</p>
+          <button onClick={() => handleBuy(p)} className="brutal-btn brutal-btn-dark" style={{ padding: '8px', fontSize: '12px' }}>
+            {active && plan?.id === p.id ? 'CURRENT PLAN' : 'ACTIVATE PLAN'}
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

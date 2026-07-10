@@ -9,27 +9,24 @@ import { Colors, Typography, Shadows } from '../../theme';
 import { AppHeader } from '../../components';
 
 const ALL_SERVICES = [
-  { id: 'sos', label: 'Emergency SOS', icon: '🚨', screen: 'SOS' },
-  { id: 'agni', label: 'AI Assistant', icon: '🤖', screen: 'AgniAI' },
+  { id: 'sos', label: 'Emergency SOS', icon: '🚨', screen: 'EmergencyDashboard' },
+  { id: 'police', label: 'Police Assistance', icon: '👮', screen: 'PoliceComplaint' },
   { id: 'ambulance', label: 'Ambulance Services', icon: '🚑', screen: 'Hospital' },
+  { id: 'fire', label: 'Fire & Rescue Services', icon: '🚒', screen: 'Directory' },
   { id: 'mob_hosp', label: 'Mobile Hospital', icon: '🏥', screen: 'Hospital' },
   { id: 'hospitals', label: 'Hospitals', icon: '🏢', screen: 'Hospital' },
-  { id: 'police', label: 'Police Assistance', icon: '👮', screen: 'PoliceComplaint' },
-  { id: 'fire', label: 'Fire & Rescue', icon: '🚒', screen: 'Directory' },
-  { id: 'breakdown', label: 'Vehicle Breakdown', icon: '⚙️', screen: 'Garage' },
+  { id: 'breakdown', label: 'Vehicle Breakdown Assistance', icon: '⚙️', screen: 'Garage' },
   { id: 'towing', label: 'Towing Services', icon: '🛞', screen: 'Garage' },
   { id: 'mechanic', label: 'Mechanics & Garages', icon: '🔧', screen: 'Garage' },
   { id: 'fuel', label: 'Fuel Delivery', icon: '⛽', screen: 'Garage' },
   { id: 'ev', label: 'EV Charging Stations', icon: '⚡', screen: 'Garage' },
-  { id: 'food', label: 'Restaurants & Food', icon: '🍴', screen: 'Food' },
-  { id: 'stay', label: 'Accommodation & Stops', icon: '🏨', screen: 'Stay' },
+  { id: 'food', label: 'Restaurants & Food Courts', icon: '🍴', screen: 'Food' },
+  { id: 'stay', label: 'Accommodation & Rest Stops', icon: '🏨', screen: 'Stay' },
   { id: 'pharmacy', label: 'Pharmacy', icon: '💊', screen: 'Hospital' },
   { id: 'tyre', label: 'Tyre Repair', icon: '🛞', screen: 'Garage' },
   { id: 'battery', label: 'Battery Jump Start', icon: '🔋', screen: 'Garage' },
   { id: 'recovery', label: 'Vehicle Recovery', icon: '🚜', screen: 'Garage' },
   { id: 'roadside', label: 'Roadside Assistance', icon: '🛣️', screen: 'Garage' },
-  { id: 'highway', label: 'Highway Information', icon: 'ℹ️', screen: 'Directory' },
-  { id: 'nearby', label: 'Nearby Services', icon: '📍', screen: 'Directory' },
 ];
 
 export default function ServicesMenuScreen({ navigation }) {

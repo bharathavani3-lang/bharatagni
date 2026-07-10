@@ -102,7 +102,9 @@ export default function ProfileScreen({ navigation }) {
           <Text style={styles.sectionTitle}>Account Settings</Text>
           
           <SettingItem icon="🌓" label="Dark Mode" value={darkMode} onToggle={() => setDarkMode(!darkMode)} isSwitch />
-          <SettingItem icon="🎙️" label="Voice Trigger SOS ('help help')" value={voiceTrigger} onToggle={toggleVoiceTrigger} isSwitch />
+          <SettingItem icon="🎙️" label="Voice Trigger SOS ('Help! Help!')" value={voiceTrigger} onToggle={toggleVoiceTrigger} isSwitch />
+          <SettingItem icon="🪪" label="Digital ID Cards" onPress={() => navigation.navigate('DigitalID')} />
+          <SettingItem icon="🛡️" label="Accident Insurance" onPress={() => navigation.navigate('AccidentInsurance')} />
           <SettingItem icon="🛡️" label="Identity Verification" value={user?.verificationStatus} onPress={() => navigation.navigate('KYC')} />
           <SettingItem icon="🌍" label="Language" value="English (IN)" />
           <SettingItem icon="ℹ️" label="About Us" onPress={() => navigation.navigate('AboutUs')} />
@@ -128,6 +130,7 @@ export default function ProfileScreen({ navigation }) {
           
           <SettingItem icon="🤖" label="AI Assistant (Agni AI)" onPress={() => navigation.navigate('AgniAI')} />
           <SettingItem icon="🎧" label="Customer Support" onPress={() => navigation.navigate('Support')} />
+          <SettingItem icon="🤝" label="Switch to Partner (KYC)" onPress={() => navigation.navigate('PartnerRegistration')} />
         </View>
 
         {/* Profile Info */}

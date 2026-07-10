@@ -27,6 +27,9 @@ import PoliceComplaintScreen              from '../screens/customer/PoliceCompla
 import AboutUsScreen                      from '../screens/customer/AboutUsScreen';
 import SupportScreen                      from '../screens/customer/SupportScreen';
 import ServicesMenuScreen                 from '../screens/customer/ServicesMenuScreen';
+import EmergencyDashboardScreen           from '../screens/customer/EmergencyDashboardScreen';
+import DigitalIDScreen                    from '../screens/customer/DigitalIDScreen';
+import AccidentInsuranceScreen            from '../screens/customer/AccidentInsuranceScreen';
 
 import PartnerDashboard                   from '../screens/partner/PartnerDashboard';
 import PartnerActiveJobScreen             from '../screens/partner/ActiveJobScreen';
@@ -271,6 +274,9 @@ export default function AppNavigator() {
             <Stack.Screen name="AboutUs"      component={AboutUsScreen} />
             <Stack.Screen name="Support"      component={SupportScreen} />
             <Stack.Screen name="AgniAI"       component={AgniScreen} />
+            <Stack.Screen name="EmergencyDashboard" component={EmergencyDashboardScreen} />
+            <Stack.Screen name="DigitalID"         component={DigitalIDScreen} />
+            <Stack.Screen name="AccidentInsurance" component={AccidentInsuranceScreen} />
           </>
         )}
       </Stack.Navigator>
