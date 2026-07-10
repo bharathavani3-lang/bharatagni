@@ -20,7 +20,8 @@ workflows:
       - name: CocoaPods installation
         script: |
           cd bharathavani-rn/ios
-          pod install
+          pod repo update
+          pod install --repo-update
       - name: Build iOS Package (Archive)
         script: |
           cd bharathavani-rn
