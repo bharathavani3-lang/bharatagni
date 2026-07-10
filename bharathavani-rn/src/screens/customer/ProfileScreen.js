@@ -113,6 +113,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Services Ecosystem</Text>
           
+          <SettingItem icon="💼" label="All Services" onPress={() => navigation.navigate('Services')} />
           <SettingItem icon="🔧" label="Garage & Repair" onPress={() => navigation.navigate('Garage')} />
           <SettingItem icon="🏥" label="Mobile Hospital" onPress={() => navigation.navigate('Hospital')} />
           <SettingItem icon="🍴" label="Restaurants" onPress={() => navigation.navigate('Food')} />
@@ -125,7 +126,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Support & Assistant</Text>
           
-          <SettingItem icon="🤖" label="AI Assistant (Agni AI)" onPress={() => navigation.navigate('Services')} />
+          <SettingItem icon="🤖" label="AI Assistant (Agni AI)" onPress={() => navigation.navigate('AgniAI')} />
           <SettingItem icon="🎧" label="Customer Support" onPress={() => navigation.navigate('Support')} />
         </View>
 

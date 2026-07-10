@@ -293,6 +293,10 @@ export default function App() {
                 <CustomerSupport onBack={() => setCustomerScreen('Profile')} onNavigateScreen={setCustomerScreen} />
               )}
 
+              {customerScreen === 'ServicesMenu' && (
+                <CustomerServicesMenu onBack={() => setCustomerScreen('Profile')} onNavigateScreen={setCustomerScreen} />
+              )}
+
               {customerScreen === 'CrimeReport' && (
                 <CustomerCrimeReport 
                   onBack={() => setCustomerScreen('Home')}
@@ -1151,6 +1155,8 @@ function CustomerAgniAI({ onBack }) {
   ]);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [listeningText, setListeningText] = useState('Listening...');
   const listEndRef = useRef(null);
 
   const handleSend = (text) => {
@@ -1186,22 +1192,48 @@ function CustomerAgniAI({ onBack }) {
     }, 1200);
   };
 
+  const handleVoiceInput = () => {
+    if (isListening) {
+      setIsListening(false);
+      return;
+    }
+    setIsListening(true);
+    setListeningText('Listening...');
+    setTimeout(() => {
+      setListeningText('Processing speech...');
+      setTimeout(() => {
+        setIsListening(false);
+        const options = [
+          'Where is the nearest mechanic?',
+          'What is the first aid for a tyre puncture?',
+          'Tell me about highway traffic on NH-44',
+          'Where can I find EV charging stations nearby?'
+        ];
+        const selected = options[Math.floor(Math.random() * options.length)];
+        handleSend(selected);
+      }, 1200);
+    }, 2000);
+  };
+
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', position: 'relative' }}>
       
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px', borderBottom: '2.5px solid #000', backgroundColor: 'var(--color-yellow)' }}>
         <button onClick={onBack} style={{ background: 'none', border: 'none', fontSize: '20px', fontWeight: '900', cursor: 'pointer' }}>
           ←
         </button>
-        <div>
+        <div style={{ flex: 1 }}>
           <h3 className="text-display" style={{ fontSize: '15px' }}>Agni AI</h3>
           <span style={{ fontSize: '10px', color: '#444', fontWeight: '600' }}>CLAUDE HYPOTHESIS DRIVER</span>
         </div>
+        <button onClick={() => onBack()} style={{ padding: '6px 12px', fontSize: '11px', fontWeight: 'bold', border: '2px solid #000', backgroundColor: '#fff', cursor: 'pointer' }}>
+          🏠 HOME
+        </button>
       </div>
 
       {/* Messages */}
@@ -1239,8 +1271,32 @@ function CustomerAgniAI({ onBack }) {
         ))}
       </div>
 
+      {/* Voice Listening Overlay */}
+      {isListening && (
+        <div style={{
+          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.85)', display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center', gap: '16px', zIndex: 999, color: '#FFF'
+        }}>
+          <div style={{
+            width: '80px', height: '80px', borderRadius: '50%', backgroundColor: 'var(--color-yellow)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', border: '3px solid #000',
+            fontSize: '28px'
+          }}>
+            🎙️
+          </div>
+          <strong style={{ fontSize: '16px' }}>{listeningText}</strong>
+          <button onClick={() => setIsListening(false)} className="brutal-btn" style={{ color: '#000', backgroundColor: '#FFF', padding: '6px 16px', fontSize: '12px' }}>
+            Cancel
+          </button>
+        </div>
+      )}
+
       {/* Input */}
-      <div style={{ padding: '10px', borderTop: '2.5px solid #000', backgroundColor: '#fff', display: 'flex', gap: '8px' }}>
+      <div style={{ padding: '10px', borderTop: '2.5px solid #000', backgroundColor: '#fff', display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <button onClick={handleVoiceInput} className="brutal-btn" style={{ padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF' }}>
+          🎙️
+        </button>
         <input 
           type="text" 
           value={input} 
@@ -1281,6 +1337,11 @@ function CustomerProfile({ user, onBack, onNavigateScreen }) {
         <div>
           <h4 style={{ fontSize: '12px', fontWeight: '900', textTransform: 'uppercase', marginBottom: '8px', color: '#000' }}>Services Ecosystem</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div onClick={() => onNavigateScreen('ServicesMenu')} className="brutal-card" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#FFFFFF', cursor: 'pointer' }}>
+              <span style={{ fontSize: '16px' }}>💼</span>
+              <span style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', fontFamily: 'monospace' }}>All Services</span>
+              <span style={{ fontSize: '12px', color: '#666' }}>➔</span>
+            </div>
             <div onClick={() => onNavigateScreen('Garage')} className="brutal-card" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#FFFFFF', cursor: 'pointer' }}>
               <span style={{ fontSize: '16px' }}>🔧</span>
               <span style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', fontFamily: 'monospace' }}>Garage & Repair</span>
@@ -1353,25 +1414,71 @@ function CustomerAboutUs({ onBack }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
           <h4 className="text-display" style={{ fontSize: '14px' }}>BHARATAGNI</h4>
-          <span style={{ fontSize: '11px', color: '#666', fontWeight: 'bold', display: 'block', marginBottom: '8px' }}>HIGHWAY EMERGENCY COORDINATION</span>
+          <span style={{ fontSize: '11px', color: '#666', fontWeight: 'bold', display: 'block', marginBottom: '8px' }}>AI-Powered Highway Emergency Platform</span>
           <p style={{ fontSize: '12.5px', lineHeight: '18px' }}>
-            BharatAgni is a state-of-the-art highway rescue and emergency assistance network. Our mission is to ensure rapid response, safety, and operational tracking for travelers stranded on national highways.
+            BharatAgni is an AI-powered Highway Emergency Service platform built to transform road safety and emergency response across India.
           </p>
+          <p style={{ fontSize: '12.5px', lineHeight: '18px', marginTop: '8px' }}>
+            The platform connects travelers with emergency services through one intelligent ecosystem, including:
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px', fontSize: '11px', fontWeight: 'bold', marginTop: '8px', paddingLeft: '8px' }}>
+            {['Ambulance Services', 'Hospitals', 'Mobile Hospitals', 'Police', 'Fire & Rescue', 'Garages & Mechanics', 'Towing Services', 'Fuel Delivery', 'EV Charging Stations', 'Restaurants', 'Accommodation', 'Pharmacies', 'Roadside Assistance'].map((svc, i) => (
+              <div key={i}>• {svc}</div>
+            ))}
+          </div>
+          <p style={{ fontSize: '12.5px', lineHeight: '18px', marginTop: '10px' }}>
+            BharatAgni aims to provide rapid assistance, real-time location tracking, intelligent AI support, and seamless coordination between emergency responders and service providers, helping save lives and reduce response times on highways.
+          </p>
+        </div>
+
+        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
+          <h4 className="text-display" style={{ fontSize: '12px' }}>🌟 VISION</h4>
+          <p style={{ fontSize: '12.5px', lineHeight: '18px' }}>
+            To become India's most trusted AI-powered highway emergency ecosystem, ensuring that every traveler receives immediate, reliable, and intelligent assistance anytime, anywhere.
+          </p>
+        </div>
+
+        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
+          <h4 className="text-display" style={{ fontSize: '12px' }}>🎯 MISSION</h4>
+          <ul style={{ paddingLeft: '16px', fontSize: '12.5px', lineHeight: '18px', margin: '4px 0' }}>
+            <li>Improve highway safety across India.</li>
+            <li>Deliver faster emergency response.</li>
+            <li>Connect verified service providers through a unified platform.</li>
+            <li>Use Artificial Intelligence to assist users during emergencies.</li>
+            <li>Build a reliable digital infrastructure for safer travel.</li>
+          </ul>
         </div>
 
         <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFBE0' }}>
           <h4 className="text-display" style={{ fontSize: '12px' }}>FOUNDER & CEO</h4>
           <strong style={{ fontSize: '14px', display: 'block', marginTop: '6px' }}>Prathapaneni Roopchandu Chowdary</strong>
-          <span style={{ fontSize: '11px', color: '#666', display: 'block', margin: '2px 0 8px' }}>LEAD ARCHITECT & CHIEF EXECUTIVE</span>
+          <span style={{ fontSize: '11px', color: '#666', display: 'block', margin: '2px 0 8px' }}>Founder & Chief Executive Officer (CEO)</span>
           <p style={{ fontSize: '12.5px', lineHeight: '18px' }}>
             Under the visionary leadership of Mr. Prathapaneni Roopchandu Chowdary, BharatAgni has transformed from a highway safety initiative into India's most reliable emergency routing engine, leveraging geohash telemetry to save lives and assist highway commuters daily.
           </p>
         </div>
 
-        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
-          <h4 className="text-display" style={{ fontSize: '12px', marginBottom: '6px' }}>CORE VALUES</h4>
-          <p style={{ fontSize: '12px', lineHeight: '17px', margin: '4px 0' }}>● <strong>RADICAL RESPONSIVENESS</strong>: Dispatch alerts to nearby responders within 30 seconds.</p>
-          <p style={{ fontSize: '12px', lineHeight: '17px', margin: '4px 0' }}>● <strong>TRUSTED PARTNERS</strong>: Vetted, verified, and background-checked support nodes.</p>
+        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <h4 className="text-display" style={{ fontSize: '12px' }}>LEGAL & METRICS</h4>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+            <span>App Version:</span>
+            <strong>v1.2.0 (Release)</strong>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+            <span>Privacy Policy:</span>
+            <a href="https://bharatagni.in/privacy" target="_blank" style={{ color: 'var(--color-saffron)' }}>View Policy</a>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+            <span>Terms & Conditions:</span>
+            <a href="https://bharatagni.in/terms" target="_blank" style={{ color: 'var(--color-saffron)' }}>View Terms</a>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+            <span>Contact Info:</span>
+            <strong>contact@bharatagni.in</strong>
+          </div>
+          <div style={{ borderTop: '1.5px solid #000', paddingTop: '8px', textAlign: 'center', fontSize: '10px', color: '#666' }}>
+            Copyright © BharatAgni. All Rights Reserved.
+          </div>
         </div>
       </div>
     </div>
@@ -1379,6 +1486,54 @@ function CustomerAboutUs({ onBack }) {
 }
 
 function CustomerSupport({ onBack, onNavigateScreen }) {
+  const [issueSubject, setIssueSubject] = useState('');
+  const [issueDetails, setIssueDetails] = useState('');
+  const [issueSuccess, setIssueSuccess] = useState(false);
+
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackRating, setFeedbackRating] = useState(5);
+  const [feedbackSuccess, setFeedbackSuccess] = useState(false);
+
+  const [isChatActive, setIsChatActive] = useState(false);
+  const [chatMessages, setChatMessages] = useState([
+    { role: 'support', text: 'Hello! Welcome to BharatAgni Live Chat Support. How can I help you today?' }
+  ]);
+  const [chatInput, setChatInput] = useState('');
+
+  const handleReportIssue = (e) => {
+    e.preventDefault();
+    if (!issueSubject || !issueDetails) return;
+    setIssueSuccess(true);
+    setTimeout(() => {
+      setIssueSubject('');
+      setIssueDetails('');
+      setIssueSuccess(false);
+      alert('Issue filed successfully! Ticket #BA-' + Math.floor(Math.random() * 9000 + 1000) + ' created.');
+    }, 1000);
+  };
+
+  const handleSendFeedback = (e) => {
+    e.preventDefault();
+    if (!feedbackText) return;
+    setFeedbackSuccess(true);
+    setTimeout(() => {
+      setFeedbackText('');
+      setFeedbackSuccess(false);
+      alert('Thank you for your valuable feedback!');
+    }, 1000);
+  };
+
+  const handleSendChat = (e) => {
+    e.preventDefault();
+    if (!chatInput.trim()) return;
+    const txt = chatInput.trim();
+    setChatInput('');
+    setChatMessages(prev => [...prev, { role: 'user', text: txt }]);
+    setTimeout(() => {
+      setChatMessages(prev => [...prev, { role: 'support', text: 'An agent is connecting to help you. For immediate safety emergencies, call 112 or use the main SOS beacon.' }]);
+    }, 1000);
+  };
+
   return (
     <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, backgroundColor: 'var(--color-cream)', overflowY: 'auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '2.5px solid #000', paddingBottom: '10px' }}>
@@ -1388,14 +1543,55 @@ function CustomerSupport({ onBack, onNavigateScreen }) {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         {/* Emergency Card */}
-        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFBE0', border: '2px solid var(--color-red)' }}>
-          <h4 className="text-display" style={{ fontSize: '12px', color: 'var(--color-red)' }}>🚨 EMERGENCY INQUIRIES</h4>
+        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFBE0', border: '2.5px solid var(--color-crimson)' }}>
+          <h4 className="text-display" style={{ fontSize: '12px', color: 'var(--color-crimson)' }}>🚨 EMERGENCY INQUIRIES</h4>
           <p style={{ fontSize: '12px', lineHeight: '17px', margin: '6px 0 10px' }}>
             For immediate, life-safety emergencies, active fire, or police dispatch, please dial 112 or use the main red SOS trigger.
           </p>
-          <a href="tel:112" className="brutal-btn brutal-btn-red" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', fontSize: '12px', fontWeight: 'bold' }}>
+          <a href="tel:112" className="brutal-btn brutal-btn-crimson" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', fontSize: '12px', fontWeight: 'bold' }}>
             📞 CALL HELPLINE (112)
           </a>
+        </div>
+
+        {/* Live Chat Simulator */}
+        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
+          <h4 className="text-display" style={{ fontSize: '12px', marginBottom: '8px' }}>💬 Live Chat Support</h4>
+          {!isChatActive ? (
+            <button onClick={() => setIsChatActive(true)} className="brutal-btn brutal-btn-dark" style={{ width: '100%', fontSize: '12px' }}>
+              Start Live Chat
+            </button>
+          ) : (
+            <div className="brutal-card" style={{ padding: '10px', backgroundColor: '#FAF9F6', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', borderBottom: '1.5px solid #000', paddingBottom: '4px' }}>
+                <strong>Agent Online</strong>
+                <span onClick={() => setIsChatActive(false)} style={{ cursor: 'pointer', color: '#666' }}>Close</span>
+              </div>
+              <div style={{ height: '140px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', padding: '4px' }}>
+                {chatMessages.map((msg, idx) => (
+                  <div key={idx} style={{
+                    alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                    backgroundColor: msg.role === 'user' ? 'var(--color-yellow)' : '#EAEAEA',
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    fontSize: '11.5px',
+                    border: '1px solid #000'
+                  }}>
+                    {msg.text}
+                  </div>
+                ))}
+              </div>
+              <form onSubmit={handleSendChat} style={{ display: 'flex', gap: '6px', borderTop: '1px solid #000', paddingTop: '6px' }}>
+                <input 
+                  type="text" 
+                  value={chatInput} 
+                  onChange={e => setChatInput(e.target.value)}
+                  placeholder="Type a message..."
+                  style={{ flex: 1, fontSize: '11.5px', padding: '4px 8px', border: '1.5px solid #000', outline: 'none' }}
+                />
+                <button type="submit" className="brutal-btn" style={{ padding: '4px 10px', fontSize: '11.5px' }}>Send</button>
+              </form>
+            </div>
+          )}
         </div>
 
         {/* Support Channels */}
@@ -1418,16 +1614,63 @@ function CustomerSupport({ onBack, onNavigateScreen }) {
             </div>
           </a>
 
-          <div onClick={() => onNavigateScreen('AgniAI')} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', borderTop: '1px solid #EEE', paddingTop: '10px' }}>
-            <span style={{ fontSize: '20px' }}>🤖</span>
+          <a href="https://wa.me/918005550199" target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', color: '#000', borderTop: '1px solid #EEE', paddingTop: '10px' }}>
+            <span style={{ fontSize: '20px' }}>💬</span>
             <div>
-              <strong style={{ fontSize: '13px', display: 'block' }}>AI Chatbot (Agni AI)</strong>
-              <span style={{ fontSize: '11px', color: '#666' }}>Ask route queries & service issues</span>
+              <strong style={{ fontSize: '13px', display: 'block' }}>WhatsApp Support</strong>
+              <span style={{ fontSize: '11px', color: '#666' }}>Chat instantly via WhatsApp Web</span>
             </div>
-          </div>
+          </a>
         </div>
 
-        {/* FAQ List */}
+        {/* Report an Issue Form */}
+        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
+          <h4 className="text-display" style={{ fontSize: '12px', marginBottom: '8px' }}>⚠️ REPORT AN ISSUE</h4>
+          <form onSubmit={handleReportIssue} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <input 
+              type="text" 
+              placeholder="Subject (e.g. Booking Delay)" 
+              value={issueSubject}
+              onChange={e => setIssueSubject(e.target.value)}
+              style={{ padding: '8px', fontSize: '12px', border: '1.5px solid #000', outline: 'none' }}
+              required
+            />
+            <textarea 
+              placeholder="Describe the issue in detail..." 
+              value={issueDetails}
+              onChange={e => setIssueDetails(e.target.value)}
+              style={{ padding: '8px', fontSize: '12px', border: '1.5px solid #000', outline: 'none', height: '60px', resize: 'none' }}
+              required
+            />
+            <button type="submit" className="brutal-btn brutal-btn-dark" style={{ fontSize: '12px', padding: '8px' }}>
+              Submit Issue
+            </button>
+          </form>
+        </div>
+
+        {/* Feedback & Suggestions Form */}
+        <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
+          <h4 className="text-display" style={{ fontSize: '12px', marginBottom: '8px' }}>✍ FEEDBACK & SUGGESTIONS</h4>
+          <form onSubmit={handleSendFeedback} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: '4px', fontSize: '24px', cursor: 'pointer', margin: '4px 0' }}>
+              {[1, 2, 3, 4, 5].map(star => (
+                <span key={star} onClick={() => setFeedbackRating(star)} style={{ color: star <= feedbackRating ? '#FFB800' : '#CCC' }}>★</span>
+              ))}
+            </div>
+            <textarea 
+              placeholder="Provide comments or suggestions..." 
+              value={feedbackText}
+              onChange={e => setFeedbackText(e.target.value)}
+              style={{ padding: '8px', fontSize: '12px', border: '1.5px solid #000', outline: 'none', height: '60px', resize: 'none' }}
+              required
+            />
+            <button type="submit" className="brutal-btn brutal-btn-dark" style={{ fontSize: '12px', padding: '8px' }}>
+              Send Feedback
+            </button>
+          </form>
+        </div>
+
+        {/* FAQs */}
         <div className="brutal-card" style={{ padding: '14px', backgroundColor: '#FFFFFF' }}>
           <h4 className="text-display" style={{ fontSize: '12px', marginBottom: '8px' }}>FAQs</h4>
           <strong style={{ fontSize: '12px', display: 'block', margin: '6px 0 2px' }}>How do I pay a partner?</strong>
@@ -1436,6 +1679,63 @@ function CustomerSupport({ onBack, onNavigateScreen }) {
           <strong style={{ fontSize: '12px', display: 'block', margin: '8px 0 2px' }}>Is the service free?</strong>
           <span style={{ fontSize: '12px', color: '#444', lineHeight: '16px', display: 'block' }}>SOS and dispatch coordination is completely free. Partner rates are listed before booking.</span>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function CustomerServicesMenu({ onBack, onNavigateScreen }) {
+  const [search, setSearch] = useState('');
+  
+  const services = [
+    { id: 'sos', label: 'Emergency SOS', icon: '🚨', screen: 'SOS' },
+    { id: 'agni', label: 'AI Assistant', icon: '🤖', screen: 'AgniAI' },
+    { id: 'ambulance', label: 'Ambulance Services', icon: '🚑', screen: 'Hospital' },
+    { id: 'mob_hosp', label: 'Mobile Hospital', icon: '🏥', screen: 'Hospital' },
+    { id: 'hospitals', label: 'Hospitals', icon: '🏢', screen: 'Hospital' },
+    { id: 'police', label: 'Police Assistance', icon: '👮', screen: 'PoliceComplaint' },
+    { id: 'fire', label: 'Fire & Rescue', icon: '🚒', screen: 'Home' },
+    { id: 'breakdown', label: 'Vehicle Breakdown', icon: '⚙️', screen: 'Garage' },
+    { id: 'towing', label: 'Towing Services', icon: '🛞', screen: 'Garage' },
+    { id: 'mechanic', label: 'Mechanics & Garages', icon: '🔧', screen: 'Garage' },
+    { id: 'fuel', label: 'Fuel Delivery', icon: '⛽', screen: 'Garage' },
+    { id: 'ev', label: 'EV Charging Stations', icon: '⚡', screen: 'Garage' },
+    { id: 'food', label: 'Restaurants & Food', icon: '🍴', screen: 'Food' },
+    { id: 'stay', label: 'Accommodation & Stops', icon: '🏨', screen: 'Stay' },
+    { id: 'pharmacy', label: 'Pharmacy', icon: '💊', screen: 'Hospital' },
+    { id: 'tyre', label: 'Tyre Repair', icon: '🛞', screen: 'Garage' },
+    { id: 'battery', label: 'Battery Jump Start', icon: '🔋', screen: 'Garage' },
+    { id: 'recovery', label: 'Vehicle Recovery', icon: '🚜', screen: 'Garage' },
+    { id: 'roadside', label: 'Roadside Assistance', icon: '🛣️', screen: 'Garage' },
+    { id: 'highway', label: 'Highway Info', icon: 'ℹ️', screen: 'Home' },
+    { id: 'nearby', label: 'Nearby Services', icon: '📍', screen: 'Home' }
+  ];
+
+  const filtered = services.filter(s => s.label.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, backgroundColor: 'var(--color-cream)', overflowY: 'auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '2.5px solid #000', paddingBottom: '10px' }}>
+        <button onClick={onBack} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold' }}>←</button>
+        <h3 className="text-display" style={{ fontSize: '16px', flex: 1 }}>SERVICES MENU</h3>
+      </div>
+
+      <input 
+        type="text" 
+        placeholder="Search services..." 
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+        className="brutal-card"
+        style={{ padding: '10px 14px', width: '100%', fontSize: '13px', border: '2.5px solid #000', outline: 'none' }}
+      />
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+        {filtered.map(s => (
+          <div key={s.id} onClick={() => onNavigateScreen(s.screen)} className="brutal-card" style={{ padding: '12px', cursor: 'pointer', backgroundColor: '#FFFFFF', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+            <span style={{ fontSize: '26px' }}>{s.icon}</span>
+            <span style={{ fontSize: '11px', fontWeight: '900', textTransform: 'uppercase', fontFamily: 'monospace' }}>{s.label}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

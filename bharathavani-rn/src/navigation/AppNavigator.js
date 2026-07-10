@@ -26,6 +26,7 @@ import CrimeReportScreen                  from '../screens/customer/CrimeReportS
 import PoliceComplaintScreen              from '../screens/customer/PoliceComplaintScreen';
 import AboutUsScreen                      from '../screens/customer/AboutUsScreen';
 import SupportScreen                      from '../screens/customer/SupportScreen';
+import ServicesMenuScreen                 from '../screens/customer/ServicesMenuScreen';
 
 import PartnerDashboard                   from '../screens/partner/PartnerDashboard';
 import PartnerActiveJobScreen             from '../screens/partner/ActiveJobScreen';
@@ -92,7 +93,7 @@ function CustomerTabs() {
       />
       <Tab.Screen 
         name="Services" 
-        component={AgniScreen} 
+        component={ServicesMenuScreen} 
         options={{
           tabBarIcon: ({ focused }) => (
             <View style={[styles.tabIconWrapper, focused && styles.tabIconActive]}>
@@ -269,6 +270,7 @@ export default function AppNavigator() {
             <Stack.Screen name="Profile"      component={CustomerProfileScreen} />
             <Stack.Screen name="AboutUs"      component={AboutUsScreen} />
             <Stack.Screen name="Support"      component={SupportScreen} />
+            <Stack.Screen name="AgniAI"       component={AgniScreen} />
           </>
         )}
       </Stack.Navigator>
