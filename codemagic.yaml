@@ -7,6 +7,8 @@ workflows:
       node: latest
       xcode: latest
       cocoapods: default
+      vars:
+        NO_FLIPPER: 1
     triggering:
       events:
         - push
@@ -20,6 +22,7 @@ workflows:
       - name: CocoaPods installation
         script: |
           cd bharathavani-rn/ios
+          sudo ln -sf $(which node) /usr/local/bin/node
           pod repo update
           pod install --repo-update
       - name: Build iOS Package (Archive)
