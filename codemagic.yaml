@@ -21,8 +21,19 @@ workflows:
           npm install
       - name: CocoaPods installation
         script: |
+          export NVM_DIR="$HOME/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+          NODE_PATH=$(which node)
+          if [ -z "$NODE_PATH" ]; then
+            NODE_PATH=$(find /usr/local/bin /opt/homebrew/bin -name node -print -quit 2>/dev/null)
+          fi
+          if [ -n "$NODE_PATH" ]; then
+            echo "Symlinking node from: $NODE_PATH"
+            sudo ln -sf "$NODE_PATH" /usr/local/bin/node
+          else
+            echo "WARNING: node executable could not be resolved"
+          fi
           cd bharathavani-rn/ios
-          sudo ln -sf $(which node) /usr/local/bin/node
           pod repo update
           pod install --repo-update
       - name: Build iOS Package (Archive)
