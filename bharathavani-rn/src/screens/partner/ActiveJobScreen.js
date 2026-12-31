@@ -14,16 +14,17 @@ import { getCurrentLocation, updatePartnerLiveLocation } from '../../services/lo
 export default function ActiveJobScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { job } = route?.params || { job: { id: 'mock', status: 'accepted', customer_name: 'BharatAgni Citizen', customer_phone: '+9199999999', service_type: 'Rescue Assist', latitude: 20.5937, longitude: 78.9629 } };
+  const { job } = route?.params || {};
   
   const [partnerLoc, setPartnerLoc] = useState(null);
   const [customerLoc, setCustomerLoc] = useState(null);
-  const [status, setStatus] = useState(job.status || 'accepted');
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState(job?.status || 'accepted');
+  const [loading, setLoading] = useState(Boolean(job));
   
   const mapRef = useRef(null);
 
   useEffect(() => {
+    if (!job?.id) return;
     initLocations();
     
     // Subscribe to status update changes
@@ -55,12 +56,18 @@ export default function ActiveJobScreen({ route, navigation }) {
       supabase.removeChannel(jobSub);
       clearInterval(interval);
     };
-  }, []);
+  }, [job?.id]);
 
   async function initLocations() {
+    if (!job) {
+      setLoading(false);
+      return;
+    }
     try {
       const c = await getCurrentLocation();
-      setCustomerLoc({ latitude: job.latitude, longitude: job.longitude });
+      if (job.latitude && job.longitude) {
+        setCustomerLoc({ latitude: Number(job.latitude), longitude: Number(job.longitude) });
+      }
       setPartnerLoc(c);
     } catch (e) {
       console.warn('Location init error:', e);
@@ -70,8 +77,18 @@ export default function ActiveJobScreen({ route, navigation }) {
   }
 
   const handleCall = () => {
-    if (job.customer_phone) Linking.openURL(`tel:${job.customer_phone}`);
+    if (job?.customer_phone) Linking.openURL(`tel:${job.customer_phone}`);
   };
+
+  if (!job) return (
+    <View style={styles.loader}>
+      <Text style={{ fontSize: 40, marginBottom: 12 }}>📭</Text>
+      <Text style={[styles.loaderText, { fontSize: 16, color: Colors.dark }]}>No Active Job Assigned</Text>
+      <Text style={[styles.loaderText, { fontWeight: '400', textAlign: 'center', paddingHorizontal: 32 }]}>
+        Accept a real customer service request from your Partner Dashboard to start live tracking here.
+      </Text>
+    </View>
+  );
 
   if (loading) return (
     <View style={styles.loader}>

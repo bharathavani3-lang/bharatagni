@@ -84,7 +84,9 @@ export function ServiceCard({ icon, label, onPress }) {
     <Animated.View style={{ transform: [{ scale }], flex: 1 }}>
       <TouchableOpacity style={styles.svcCard} onPress={press} activeOpacity={1}>
         {isImageIcon ? (
-          <Image source={icon} style={{ width: 32, height: 32, marginBottom: 6 }} resizeMode="contain" />
+          <View style={{ width: 48, height: 48, borderRadius: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: '#000000', marginBottom: 6, backgroundColor: '#FFFBE0' }}>
+            <Image source={icon} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          </View>
         ) : (
           <Text style={styles.svcIcon}>{icon}</Text>
         )}
@@ -102,9 +104,9 @@ export function PartnerCard({ name, meta, rating, eta, cost, avatarColor, avatar
   const isImageIcon = typeof avatarIcon === 'number' || (avatarIcon && avatarIcon.uri);
   return (
     <View style={[styles.pcard, Shadows.card]}>
-      <View style={[styles.avatar, { backgroundColor: avatarColor || Colors.cream2 }]}>
+      <View style={[styles.avatar, { backgroundColor: avatarColor || '#FFFBE0', overflow: 'hidden', borderWidth: 1.5, borderColor: '#000000' }]}>
         {isImageIcon ? (
-          <Image source={avatarIcon} style={{ width: 32, height: 32 }} resizeMode="contain" />
+          <Image source={avatarIcon} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         ) : (
           <Text style={{ fontSize: 22 }}>{avatarIcon}</Text>
         )}
@@ -220,7 +222,7 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.lg, marginBottom: Spacing.sm,
     borderWidth: 2, borderColor: Colors.border,
   },
-  avatar:   { width: 46, height: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  avatar:   { width: 52, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pName:    { fontFamily: Typography.bodyBold, fontSize: 14, color: Colors.dark },
   pMeta:    { fontFamily: Typography.body, fontSize: 11, color: Colors.muted, marginTop: 2 },
   pStars:   { fontSize: 11, color: Colors.amber, marginTop: 3 },

@@ -1,28 +1,14 @@
 // ─────────────────────────────────────────────
-//  BharatAgni – Location & SOS Service
+//  BharatAgni – Location & Real Reverse Geocoding Service
 // ─────────────────────────────────────────────
 
 import Geolocation from '@react-native-community/geolocation';
-import { PermissionsAndroid, Platform } from 'react-native';
 import { supabase } from './supabase';
+import { requestLocationPermission } from './permissions';
+import { fetchRegisteredPartners } from './partners';
 import * as geofire from 'geofire-common';
 
-// ── Permission ────────────────────────────────
-
-export async function requestLocationPermission() {
-  if (Platform.OS === 'android') {
-    const granted = await PermissionsAndroid.request(
-      PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-      {
-        title: 'BharatAgni Location Access',
-        message: 'BharatAgni needs your location for emergency services and finding nearby partners.',
-        buttonPositive: 'Allow',
-      }
-    );
-    return granted === PermissionsAndroid.RESULTS.GRANTED;
-  }
-  return true; // iOS handled via Info.plist
-}
+export { requestLocationPermission };
 
 // ── Get Current Location ──────────────────────
 
@@ -41,15 +27,17 @@ export function getCurrentLocation() {
 let _watchId = null;
 
 export function startWatching(uid, role, onUpdate) {
+  stopWatching();
   _watchId = Geolocation.watchPosition(
     pos => {
       const { latitude, longitude } = pos.coords;
-      // Local logic only
-      console.log('[GPS Update]', { latitude, longitude });
       onUpdate?.({ latitude, longitude });
+      if (role === 'partner' && uid) {
+        updatePartnerLiveLocation(uid, latitude, longitude);
+      }
     },
     err => console.warn('[GPS]', err),
-    { enableHighAccuracy: true, distanceFilter: 10, interval: 3000 }
+    { enableHighAccuracy: true, distanceFilter: 15, interval: 4000 }
   );
 }
 
@@ -60,40 +48,38 @@ export function stopWatching() {
   }
 }
 
-// ── Nearby Partners ───────────────────────────
+// ── Nearby Registered Partners (Real Supabase Data) ──
 
-export async function findNearbyPartners(lat, lng, radiusKm = 15, partnerType) {
-  // Local partners are now handled by localBackend.getNearbyPartners
-  return []; 
-}
-
-// ── SOS ───────────────────────────────────────
-
-export async function triggerSOS(uid, userProfile, coords) {
-  // Local SOS handled by localBackend.triggerSOS
-  console.log('[SOS Triggered Locally]', { uid, coords });
-}
-
-export async function cancelSOS(uid) {
-  console.log('[SOS Cancelled Locally]', uid);
+export async function findNearbyPartners(lat, lng, radiusKm = 25, partnerType = null) {
+  const types = partnerType ? [partnerType] : [];
+  const partners = await fetchRegisteredPartners(types);
+  return partners
+    .map(p => {
+      if (p.latitude != null && p.longitude != null && lat != null && lng != null) {
+        const dist = geofire.distanceBetween([p.latitude, p.longitude], [lat, lng]);
+        return { ...p, distanceKm: dist };
+      }
+      return { ...p, distanceKm: null };
+    })
+    .filter(p => p.distanceKm === null || p.distanceKm <= radiusKm)
+    .sort((a, b) => (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999));
 }
 
 // ── Partner Live Location ────────────────────
 
-export async function updatePartnerLiveLocation(uid, lat, lng, type = null) {
+export async function updatePartnerLiveLocation(uid, lat, lng, isOnline = true) {
   try {
-    const payload = {
-      id: uid,
-      latitude: lat,
-      longitude: lng,
-      updated_at: new Date().toISOString(),
-    };
-    if (type) {
-      payload.type = type;
-    }
+    const geohash = geofire.geohashForLocation([lat, lng]);
     const { error } = await supabase
       .from('partner_locations')
-      .upsert(payload);
+      .upsert({
+        id: uid,
+        latitude: lat,
+        longitude: lng,
+        geohash,
+        is_online: isOnline,
+        updated_at: new Date().toISOString(),
+      });
     if (error) throw error;
   } catch (e) {
     console.warn('[LiveLoc] Update failed:', e);
@@ -113,25 +99,33 @@ export function subscribeToPartnerLocation(partnerId, callback) {
 }
 
 export function etaMinutes(distKm, speedKmh = 40) {
-  return Math.ceil((distKm / speedKmh) * 60);
+  return Math.max(1, Math.ceil((distKm / speedKmh) * 60));
 }
 
-
 export function formatDist(km) {
+  if (km == null) return 'Nearby';
   return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
 }
 
-// ── Reverse Geocoding ─────────────────────────
-export async function reverseGeocode(latitude, longitude) {
-  // Return a realistic mock Indian location based on coordinates
-  const latVal = parseFloat(latitude) || 17.2514;
-  const lngVal = parseFloat(longitude) || 78.4325;
-  
-  if (latVal > 17.2 && latVal < 17.3 && lngVal > 78.3 && lngVal < 78.5) {
-    return `NH-44 Bypass Exit 4, Shamshabad Rural, Hyderabad, Telangana 501218, India`;
-  }
-  
-  // Dynamic mock address based on lat/lng range for general India locations
-  return `National Highway Sector, Lat: ${latVal.toFixed(4)}, Lng: ${lngVal.toFixed(4)}, India`;
-}
+// ── Real Reverse Geocoding (OpenStreetMap Nominatim) ──
 
+export async function reverseGeocode(latitude, longitude) {
+  const latVal = parseFloat(latitude);
+  const lngVal = parseFloat(longitude);
+  if (Number.isNaN(latVal) || Number.isNaN(lngVal)) {
+    throw new Error('Invalid coordinates');
+  }
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latVal}&lon=${lngVal}&zoom=16&addressdetails=1`,
+      { headers: { 'User-Agent': 'BharatAgniApp/1.0' } }
+    );
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.display_name) return json.display_name;
+    }
+  } catch (e) {
+    console.warn('[Geocode] Nominatim lookup failed:', e);
+  }
+  return `Lat ${latVal.toFixed(5)}, Lng ${lngVal.toFixed(5)}`;
+}

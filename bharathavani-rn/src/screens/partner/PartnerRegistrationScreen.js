@@ -13,21 +13,28 @@ import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Typography, Spacing, Shadows, Radius } from '../../theme';
 import { useAuth } from '../../hooks/useAuth';
+import { requestCameraPermission, requestPhotoPermission, requestLocationPermission } from '../../services/permissions';
+import { getCurrentLocation } from '../../services/location';
+
+const GARAGE_ICON = require('../../assets/garage_icon.png');
+const RESTAURANT_ICON = require('../../assets/restaurant_icon.png');
+const HOTEL_ICON = require('../../assets/hotel_icon.png');
+const HOSPITAL_ICON = require('../../assets/hospital_icon.png');
+const FUEL_ICON = require('../../assets/fuel_icon.png');
+const PHARMACY_ICON = require('../../assets/pharmacy_icon.png');
 
 const PARTNER_TYPES = [
-  { id: 'police', label: 'POLICE', icon: '👮', desc: 'Official law enforcement and highway police stations.' },
-  { id: 'ambulance', label: 'AMBULANCE PROVIDER', icon: '🚑', desc: 'Emergency ambulance responders and medical transport.' },
-  { id: 'hospital', label: 'HOSPITAL', icon: '🏢', desc: 'Trauma centers, ICU facilities, and multi-speciality hospitals.' },
-  { id: 'mobile_hospital', label: 'MOBILE HOSPITAL SERVICE', icon: '🏥', desc: 'First aid vans and clinical emergency response vehicles.' },
-  { id: 'fire_rescue', label: 'FIRE & RESCUE', icon: '🚒', desc: 'Fire protection, vehicle extraction, and rescue units.' },
-  { id: 'garage_mechanic', label: 'GARAGE & MECHANIC', icon: '🔧', desc: 'Mechanical tuning, roadside repairs, and component services.' },
-  { id: 'towing', label: 'TOWING COMPANY', icon: '🛞', desc: 'Flatbeds, under-lifts, and vehicle extraction services.' },
-  { id: 'fuel_delivery', label: 'FUEL DELIVERY PROVIDER', icon: '⛽', desc: 'Mobile petrol, diesel, and gas delivery vehicles.' },
-  { id: 'ev_charging', label: 'EV CHARGING PROVIDER', icon: '⚡', desc: 'Emergency EV backup power charging units.' },
-  { id: 'restaurant', label: 'RESTAURANT & FOOD COURT', icon: '🍴', desc: 'Food courts, highway dhabas, and nutrition providers.' },
-  { id: 'accommodation', label: 'ACCOMMODATION PROVIDER', icon: '🏨', desc: 'Hotels, motels, rooms, and rest stops for commuters.' },
-  { id: 'pharmacy', label: 'PHARMACY', icon: '💊', desc: 'Emergency drug stores and pharmaceutical dispensaries.' },
-  { id: 'roadside_assistance', label: 'ROADSIDE ASSISTANCE', icon: '🛣️', desc: 'Integrated tire repair, battery jumps, and roadside recovery.' },
+  { id: 'ambulance', label: 'AMBULANCE PROVIDER', icon: '🚑', iconImg: HOSPITAL_ICON, desc: 'Emergency ambulance responders and medical transport.' },
+  { id: 'hospital', label: 'HOSPITAL', icon: '🏢', iconImg: HOSPITAL_ICON, desc: 'Trauma centers, ICU facilities, and multi-speciality hospitals.' },
+  { id: 'mobile_hospital', label: 'MOBILE HOSPITAL SERVICE', icon: '🏥', iconImg: HOSPITAL_ICON, desc: 'First aid vans and clinical emergency response vehicles.', comingSoon: true },
+  { id: 'garage_mechanic', label: 'GARAGE & MECHANIC', icon: '🔧', iconImg: GARAGE_ICON, desc: 'Mechanical tuning, roadside repairs, and component services.' },
+  { id: 'towing', label: 'TOWING COMPANY', icon: '🛞', iconImg: GARAGE_ICON, desc: 'Flatbeds, under-lifts, and vehicle extraction services.' },
+  { id: 'fuel_delivery', label: 'FUEL DELIVERY PROVIDER', icon: '⛽', iconImg: FUEL_ICON, desc: 'Mobile petrol, diesel, and gas delivery vehicles.' },
+  { id: 'ev_charging', label: 'EV CHARGING PROVIDER', icon: '⚡', iconImg: FUEL_ICON, desc: 'Emergency EV backup power charging units.' },
+  { id: 'restaurant', label: 'RESTAURANT & FOOD COURT', icon: '🍴', iconImg: RESTAURANT_ICON, desc: 'Food courts, highway dhabas, and nutrition providers.' },
+  { id: 'accommodation', label: 'ACCOMMODATION PROVIDER', icon: '🏨', iconImg: HOTEL_ICON, desc: 'Hotels, motels, rooms, and rest stops for commuters.' },
+  { id: 'pharmacy', label: 'PHARMACY', icon: '💊', iconImg: PHARMACY_ICON, desc: 'Emergency drug stores and pharmaceutical dispensaries.' },
+  { id: 'roadside_assistance', label: 'ROADSIDE ASSISTANCE', icon: '🛣️', iconImg: GARAGE_ICON, desc: 'Integrated tire repair, battery jumps, and roadside recovery.' },
 ];
 
 const darkMapStyle = [
@@ -92,17 +99,40 @@ export default function PartnerRegistrationScreen({ navigation }) {
   };
 
   const captureLocationImage = async () => {
+    const ok = await requestCameraPermission();
+    if (!ok) {
+      Alert.alert('Permission Required', 'Camera access is needed to capture your premises photo.');
+      return;
+    }
     const result = await launchCamera({ mediaType: 'photo', quality: 0.8 });
     if (result.assets) setLocationPhoto(result.assets[0]);
   };
 
   const pickLocationFromGallery = async () => {
+    const ok = await requestPhotoPermission();
+    if (!ok) {
+      Alert.alert('Permission Required', 'Photo access is needed to upload your premises photo.');
+      return;
+    }
     const result = await launchImageLibrary({ mediaType: 'photo', quality: 0.8 });
     if (result.assets) setLocationPhoto(result.assets[0]);
   };
   const [pinCode, setPinCode] = useState('');
-  const [gpsLocation, setGpsLocation] = useState({ latitude: 28.8159, longitude: 77.2090 });
+  const [gpsLocation, setGpsLocation] = useState({ latitude: 20.5937, longitude: 78.9629 });
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const ok = await requestLocationPermission();
+      if (!ok) return;
+      try {
+        const coords = await getCurrentLocation();
+        setGpsLocation({ latitude: coords.latitude, longitude: coords.longitude });
+      } catch (e) {
+        console.warn('[PartnerReg] GPS fetch failed:', e);
+      }
+    })();
+  }, []);
 
   // Garage specific details
   const [workshopType, setWorkshopType] = useState('Independent Garage');
@@ -113,7 +143,7 @@ export default function PartnerRegistrationScreen({ navigation }) {
 
   // Hospital specific details
   const [institutionType, setInstitutionType] = useState('Private Tertiary Care');
-  const [regNumber, setRegNumber] = useState('CRN-9823-XYZ-2024');
+  const [regNumber, setRegNumber] = useState('');
   const [directERNumber, setDirectERNumber] = useState('');
   const [ambulanceWhatsapp, setAmbulanceWhatsapp] = useState('');
   const [hospitalFacilities, setHospitalFacilities] = useState(['Emergency Ward [24/7]', 'Advanced Life Support', 'Dedicated Ambulance Fleet']);
@@ -155,18 +185,18 @@ export default function PartnerRegistrationScreen({ navigation }) {
       const partnerProfile = {
         partner_type: partnerType,
         partnerType: partnerType,
-        businessName: businessName,
-        ownerName: ownerName || managerName || 'Ravi Prakash',
-        mobileNumber: mobileNumber || dedicatedHotline || '+91 99999 88888',
-        whatsappNumber: whatsappNumber || ambulanceWhatsapp || '+91 99999 88888',
-        fullAddress: fullAddress || 'National Highway Milestone Marker',
-        pinCode: pinCode || '110075',
-        latitude: gpsLocation.latitude,
-        longitude: gpsLocation.longitude,
+        businessName: businessName.trim(),
+        ownerName: (ownerName || managerName || '').trim(),
+        mobileNumber: (mobileNumber || dedicatedHotline || '').trim(),
+        whatsappNumber: (whatsappNumber || ambulanceWhatsapp || '').trim(),
+        fullAddress: (fullAddress || '').trim(),
+        pinCode: (pinCode || '').trim(),
+        latitude: gpsLocation?.latitude ?? null,
+        longitude: gpsLocation?.longitude ?? null,
         isRegistered: true,
-        upiId: upiId,
-        bankAccount: bankAccount,
-        ifscCode: ifscCode,
+        upiId: upiId.trim(),
+        bankAccount: bankAccount.trim(),
+        ifscCode: ifscCode.trim(),
         locationPhoto: locationPhoto ? locationPhoto.uri : null,
       };
 
@@ -237,17 +267,31 @@ export default function PartnerRegistrationScreen({ navigation }) {
                 return (
                   <TouchableOpacity
                     key={type.id}
-                    style={[styles.categoryCard, isSelected && styles.categoryCardSelected]}
+                    style={[styles.categoryCard, isSelected && styles.categoryCardSelected, type.comingSoon && { opacity: 0.75 }]}
                     onPress={() => {
+                      if (type.comingSoon) {
+                        Alert.alert('Coming Soon', 'Mobile Hospital partner onboarding is coming soon.');
+                        return;
+                      }
                       setPartnerType(type.id);
-                      setBusinessName(isSelected ? '' : `Vanguard ${type.label.toLowerCase()}`);
                     }}
                   >
-                    <View style={styles.categoryIconRow}>
-                      <View style={[styles.categoryIconBox, isSelected && { backgroundColor: '#000000' }]}>
-                        <Text style={{ fontSize: 18, color: isSelected ? '#FFFFFF' : '#000000' }}>{type.icon}</Text>
+                    <View style={[styles.categoryIconRow, { justifyContent: 'space-between' }]}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                        <View style={[styles.categoryIconBox, type.iconImg ? { width: 46, height: 46, borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFFBE0', borderWidth: 1.5, borderColor: '#000000' } : isSelected && { backgroundColor: '#000000' }]}>
+                          {type.iconImg ? (
+                            <Image source={type.iconImg} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                          ) : (
+                            <Text style={{ fontSize: 18, color: isSelected ? '#FFFFFF' : '#000000' }}>{type.icon}</Text>
+                          )}
+                        </View>
+                        <Text style={styles.categoryLabel}>{type.label}</Text>
                       </View>
-                      <Text style={styles.categoryLabel}>{type.label}</Text>
+                      {type.comingSoon && (
+                        <View style={{ backgroundColor: '#000000', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                          <Text style={{ fontSize: 8.5, fontWeight: '900', color: '#FFC700', letterSpacing: 0.5 }}>COMING SOON</Text>
+                        </View>
+                      )}
                     </View>
                     <Text style={styles.categoryDesc}>{type.desc}</Text>
                   </TouchableOpacity>

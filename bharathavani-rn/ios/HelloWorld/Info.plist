@@ -40,6 +40,12 @@
 	<string>BharatAgni needs your location to dispatch emergency rescue and track partner locations in the background.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>BharatAgni needs microphone access to process your voice commands.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>BharatAgni needs camera access to capture identity verification documents, premises photos, and roadside evidence.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BharatAgni needs photo library access so you can upload verification documents and partner location photos.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>BharatAgni needs photo access to save captured verification photos.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>

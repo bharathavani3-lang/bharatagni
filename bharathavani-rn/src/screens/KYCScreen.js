@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import { Colors, Typography, Shadows } from '../theme';
 import { supabase } from '../services/supabase';
+import { requestCameraPermission, requestPhotoPermission } from '../services/permissions';
 import { useAuth } from '../hooks/useAuth';
 
 export default function KYCScreen({ navigation }) {
@@ -25,11 +26,21 @@ export default function KYCScreen({ navigation }) {
   };
 
   const captureImage = async () => {
+    const ok = await requestCameraPermission();
+    if (!ok) {
+      Alert.alert('Permission Required', 'Camera access is needed to capture your ID document.');
+      return;
+    }
     const result = await launchCamera({ mediaType: 'photo', quality: 0.8 });
     if (result.assets) setImage(result.assets[0]);
   };
 
   const pickFromGallery = async () => {
+    const ok = await requestPhotoPermission();
+    if (!ok) {
+      Alert.alert('Permission Required', 'Photo access is needed to upload your ID document.');
+      return;
+    }
     const result = await launchImageLibrary({ mediaType: 'photo', quality: 0.8 });
     if (result.assets) setImage(result.assets[0]);
   };

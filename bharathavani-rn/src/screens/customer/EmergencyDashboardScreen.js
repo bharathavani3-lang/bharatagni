@@ -15,9 +15,9 @@ export default function EmergencyDashboardScreen({ navigation }) {
   const { user } = useAuth();
   
   const [seconds, setSeconds] = useState(0);
-  const [coords, setCoords] = useState({ latitude: 17.4481, longitude: 78.3482 });
+  const [coords, setCoords] = useState(null);
   const [notes, setNotes] = useState('');
-  const [emergencyId] = useState('BA-SOS-' + Math.floor(Math.random() * 9000 + 1000));
+  const [emergencyId] = useState('BA-SOS-' + Date.now().toString().slice(-6));
 
   // Ticking emergency timer
   useEffect(() => {
@@ -27,27 +27,21 @@ export default function EmergencyDashboardScreen({ navigation }) {
     return () => clearInterval(timer);
   }, []);
 
-  // Location monitoring simulator
+  // Real GPS location updates
   useEffect(() => {
-    let locTimer;
-    (async () => {
+    let mounted = true;
+    const fetchGps = async () => {
       try {
         const c = await getCurrentLocation();
-        setCoords(c);
-      } catch (e) {
-        // Fallback coordinates
-      }
-    })();
-
-    locTimer = setInterval(() => {
-      // Simulate minor coordinates drift for live tracking visualization
-      setCoords(prev => ({
-        latitude: prev.latitude + (Math.random() - 0.5) * 0.0001,
-        longitude: prev.longitude + (Math.random() - 0.5) * 0.0001,
-      }));
-    }, 3000);
-
-    return () => clearInterval(locTimer);
+        if (mounted && c) setCoords(c);
+      } catch (e) {}
+    };
+    fetchGps();
+    const locTimer = setInterval(fetchGps, 8000);
+    return () => {
+      mounted = false;
+      clearInterval(locTimer);
+    };
   }, []);
 
   const formatTime = (totalSecs) => {
@@ -90,20 +84,20 @@ export default function EmergencyDashboardScreen({ navigation }) {
           <Text style={styles.emergencyId}>ID: {emergencyId} · STATUS: LIVE BROADCASTING</Text>
         </View>
 
-        {/* Victim details */}
+        {/* User details */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>VICTIM DETAILS</Text>
+          <Text style={styles.sectionTitle}>USER DETAILS</Text>
           <View style={styles.row}>
             <Text style={styles.label}>Name:</Text>
-            <Text style={styles.value}>{user?.name || 'Prathapaneni Roopchandu Chowdary'}</Text>
+            <Text style={styles.value}>{user?.name || 'Not Provided'}</Text>
           </View>
           <View style={styles.row}>
             <Text style={styles.label}>Phone:</Text>
-            <Text style={styles.value}>{user?.phone || '+91 80055 50199'}</Text>
+            <Text style={styles.value}>{user?.phone || 'Not Provided'}</Text>
           </View>
           <View style={styles.row}>
             <Text style={styles.label}>Blood Group:</Text>
-            <Text style={styles.value}>O+ (Verified)</Text>
+            <Text style={styles.value}>{user?.bloodGroup || 'Not Provided'}</Text>
           </View>
         </View>
 
@@ -112,13 +106,13 @@ export default function EmergencyDashboardScreen({ navigation }) {
           <Text style={styles.sectionTitle}>LIVE LOCATION BROADCAST</Text>
           <View style={styles.row}>
             <Text style={styles.label}>Latitude:</Text>
-            <Text style={styles.value}>{coords.latitude.toFixed(5)}</Text>
+            <Text style={styles.value}>{coords ? coords.latitude.toFixed(5) : 'Acquiring GPS…'}</Text>
           </View>
           <View style={styles.row}>
             <Text style={styles.label}>Longitude:</Text>
-            <Text style={styles.value}>{coords.longitude.toFixed(5)}</Text>
+            <Text style={styles.value}>{coords ? coords.longitude.toFixed(5) : 'Acquiring GPS…'}</Text>
           </View>
-          <Text style={styles.infoText}>* Live tracking is shared with registered emergency contacts and local highway police patrol units.</Text>
+          <Text style={styles.infoText}>* Live GPS coordinates fetched directly from your device sensor.</Text>
         </View>
 
         {/* Timeline */}
@@ -126,43 +120,33 @@ export default function EmergencyDashboardScreen({ navigation }) {
           <Text style={styles.sectionTitle}>EMERGENCY TIMELINE</Text>
           <View style={styles.timelineItem}>
             <Text style={styles.timelineTime}>[00:00]</Text>
-            <Text style={styles.timelineText}>SOS Beacon triggered via application interface.</Text>
+            <Text style={styles.timelineText}>SOS session initiated from your device.</Text>
           </View>
           <View style={styles.timelineItem}>
-            <Text style={styles.timelineTime}>[00:05]</Text>
-            <Text style={styles.timelineText}>Geohash broadcast initialized. Emergency contacts notified via SMS.</Text>
-          </View>
-          <View style={styles.timelineItem}>
-            <Text style={styles.timelineTime}>[00:15]</Text>
-            <Text style={styles.timelineText}>Nearby highway patrol police (Patrol Unit Alpha) dispatched.</Text>
+            <Text style={styles.timelineTime}>[LIVE]</Text>
+            <Text style={styles.timelineText}>GPS coordinates are ready to share with emergency responders.</Text>
           </View>
         </View>
 
-        {/* Assigned Responders */}
+        {/* National Emergency Helplines */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>ASSIGNED RESPONDERS</Text>
+          <Text style={styles.sectionTitle}>NATIONAL EMERGENCY HELPLINES</Text>
           <View style={styles.responderRow}>
-            <Text style={styles.responderIcon}>👮</Text>
+            <Text style={styles.responderIcon}>📞</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.responderName}>Patrol Unit Alpha</Text>
-              <Text style={styles.responderSubtitle}>Highway Police Dispatch</Text>
+              <Text style={styles.responderName}>Unified Emergency Helpline</Text>
+              <Text style={styles.responderSubtitle}>All India 24/7 Dispatch</Text>
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.responderEta}>ETA: 3 Mins</Text>
-              <Text style={styles.responderDist}>1.2 Km</Text>
-            </View>
+            <Text style={styles.responderEta}>112</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.responderRow}>
             <Text style={styles.responderIcon}>🚑</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.responderName}>NH-44 Apollo Trauma Ambulance</Text>
-              <Text style={styles.responderSubtitle}>Advanced Life Support</Text>
+              <Text style={styles.responderName}>National Ambulance Service</Text>
+              <Text style={styles.responderSubtitle}>Medical Emergency</Text>
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.responderEta}>ETA: 7 Mins</Text>
-              <Text style={styles.responderDist}>3.4 Km</Text>
-            </View>
+            <Text style={styles.responderEta}>108</Text>
           </View>
         </View>
 

@@ -36,29 +36,15 @@ export default function AccidentInsuranceScreen({ navigation }) {
   const handlePurchasePlan = (plan) => {
     setSelectedPlan(plan);
     Alert.alert(
-      'Purchase Policy',
-      `Confirm purchase of ${plan.name} for ${plan.premium}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Pay & Activate', 
-          onPress: () => {
-            setPolicyActive(true);
-            Alert.alert('Policy Active', `Your policy is now active! Policy ID: BA-INS-${Math.floor(Math.random() * 90000 + 10000)}.`);
-          }
-        }
-      ]
+      'Insurance Integration Coming Soon',
+      `Live payment & policy issuance for ${plan.name} (${plan.premium}) will be enabled once the IRDAI partner gateway is connected.`
     );
   };
 
   const handleClaimAssistance = () => {
     Alert.alert(
       'Emergency Claim Support',
-      'Connecting you to our 24/7 dedicated insurance claim assistant desk. Toll-free claims: 1800 120 9874.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Call Helpline', onPress: () => Alert.alert('Dialing Claims desk...') }
-      ]
+      'For immediate highway medical emergency assistance, dial India’s national emergency helpline 108 or 112.'
     );
   };
 
@@ -79,16 +65,16 @@ export default function AccidentInsuranceScreen({ navigation }) {
             <Text style={styles.activePolicyTitle}>🟢 ACTIVE POLICY</Text>
             <View style={styles.divider} />
             <Text style={styles.policyLabel}>Plan: <Text style={styles.policyVal}>{selectedPlan?.name}</Text></Text>
-            <Text style={styles.policyLabel}>Insured: <Text style={styles.policyVal}>{user?.name || 'Prathapaneni Roopchandu Chowdary'}</Text></Text>
-            <Text style={styles.policyLabel}>Policy ID: <Text style={styles.policyVal}>BA-INS-89745</Text></Text>
-            <Text style={styles.policyLabel}>Coverage: <Text style={styles.policyVal}>{selectedPlan?.cover}</Text></Text>
-            <Text style={styles.policyLabel}>Expiry: <Text style={styles.policyVal}>10 July 2027</Text></Text>
+            <Text style={styles.policyLabel}>Insured: <Text style={styles.policyVal}>{user?.name || '—'}</Text></Text>
+            <Text style={styles.policyLabel}>Coverage: <Text style={styles.policyVal}>{selectedPlan?.cover || '—'}</Text></Text>
             <Text style={styles.infoText}>* Presentation of this digital card at network hospitals enables cashless emergency treatment.</Text>
           </View>
         ) : (
           <View style={[styles.card, styles.inactivePolicyBg]}>
-            <Text style={styles.inactivePolicyTitle}>⚠️ NO ACTIVE INSURANCE POLICY</Text>
-            <Text style={styles.inactivePolicyText}>Protect yourself and your family on the road. Select a specialized highway accident cover plan below to get started.</Text>
+            <Text style={styles.inactivePolicyTitle}>ACCIDENT INSURANCE — COMING SOON</Text>
+            <Text style={styles.inactivePolicyText}>
+              BharatAgni does not currently sell or issue insurance policies. This section is a preview and will only launch once licensed insurer integration is approved. For emergencies, dial 108 or 112.
+            </Text>
           </View>
         )}
 

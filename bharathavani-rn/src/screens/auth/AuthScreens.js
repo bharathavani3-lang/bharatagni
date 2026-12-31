@@ -37,18 +37,11 @@ export function SplashScreen({ navigation }) {
     ]).start();
 
     const timer = setTimeout(() => {
-      if (user) {
-        if (user.role === 'partner') {
-          navigation.replace(user.isRegistered ? 'PartnerTabs' : 'PartnerRegistration');
-        } else if (user.role === 'police') {
-          navigation.replace(user.isRegistered ? 'PoliceTabs' : 'PoliceRegistration');
-        } else {
-          navigation.replace('CustomerTabs');
-        }
-      } else {
+      if (!user) {
         navigation.replace('Login');
       }
-    }, 3000);
+      // When user is set, AppNavigator automatically switches to CustomerTabs / PartnerTabs / PartnerRegistration.
+    }, 2200);
     return () => clearTimeout(timer);
   }, [user]);
 
@@ -111,74 +104,20 @@ export function LoginScreen({ navigation }) {
     loginWithPassword,
     signUp,
     requestPasswordReset,
-    loginAsDemo,
     resendVerificationOTP,
+    enterOfflineMode,
   } = useAuth();
-
-  function handleDemoLogin() {
-    Alert.alert(
-      "Demo Mode Authentication",
-      "Select a role to log in immediately:",
-      [
-        { text: "Customer / Partner...", onPress: () => handleDemoRoleGroupSelection() },
-        { text: "Police Officer 👮", onPress: () => enterDemo('police') },
-        { text: "Cancel", style: "cancel" }
-      ]
-    );
-  }
-
-  function handleDemoRoleGroupSelection() {
-    Alert.alert(
-      "Select Role",
-      "Select Citizen or Partner:",
-      [
-        { text: "Log In as Customer", onPress: () => enterDemo('customer') },
-        { text: "Log In as Partner...", onPress: () => handlePartnerDemoSelection() },
-        { text: "Cancel", style: "cancel" }
-      ]
-    );
-  }
-
-  function handlePartnerDemoSelection() {
-    Alert.alert(
-      "Select Partner Category",
-      "Select a responder profile type for your demo session:",
-      [
-        { text: "Garage 🔧", onPress: () => enterDemo('partner', 'garage') },
-        { text: "Mobile Hospital 🏥", onPress: () => enterDemo('partner', 'hospital') },
-        { text: "Restaurant 🍔", onPress: () => enterDemo('partner', 'restaurant') },
-        { text: "Hotel 🏨", onPress: () => enterDemo('partner', 'hotel') },
-      ]
-    );
-  }
-
-  async function enterDemo(selectedRole, selectedPartnerType = 'garage') {
-    setLoading(true);
-    try {
-      const demoUser = await loginAsDemo(selectedRole, selectedPartnerType);
-      if (selectedRole === 'partner') {
-        navigation.replace(demoUser.isRegistered ? 'PartnerTabs' : 'PartnerRegistration');
-      } else if (selectedRole === 'police') {
-        navigation.replace(demoUser.isRegistered ? 'PoliceTabs' : 'PoliceRegistration');
-      } else {
-        navigation.replace('CustomerTabs');
-      }
-    } catch (e) {
-      Alert.alert("Error", "Bypass failed.");
-    } finally {
-      setLoading(false);
-    }
-  }
 
   // State
   const [mode, setMode]       = useState('signin'); // 'signin' | 'signup' | 'forgot'
   const [name, setName]       = useState('');
+  const [phone, setPhone]     = useState('');
   const [email, setEmail]     = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole]       = useState('customer');
   const [loading, setLoading] = useState(false);
-  const [partnerType, setPartnerType] = useState('garage'); // 'garage' | 'hospital' | 'restaurant' | 'hotel'
+  const [partnerType, setPartnerType] = useState('garage');
 
   async function handleSignIn() {
     const emailTrim = email.trim();
@@ -189,19 +128,13 @@ export function LoginScreen({ navigation }) {
     }
     setLoading(true);
     try {
-      const activeUser = await loginWithPassword(emailTrim, passTrim, role);
-      if (role === 'partner') {
-        navigation.replace(activeUser.isRegistered ? 'PartnerTabs' : 'PartnerRegistration');
-      } else if (role === 'police') {
-        navigation.replace(activeUser.isRegistered ? 'PoliceTabs' : 'PoliceRegistration');
-      } else {
-        navigation.replace('CustomerTabs');
-      }
+      await loginWithPassword(emailTrim, passTrim, role);
+      // AppNavigator automatically switches to PartnerTabs / PartnerRegistration / CustomerTabs once user state is set.
     } catch (e) {
       if (e.message?.includes('Email not confirmed') || e.message?.includes('confirmation')) {
         Alert.alert(
           'Email Unconfirmed',
-          'Your email is registered but not verified yet. Would you like to resend the OTP code or use Demo Mode?',
+          'Your email is registered but not verified yet. Would you like to resend the verification OTP?',
           [
             { text: 'Cancel', style: 'cancel' },
             { 
@@ -224,27 +157,22 @@ export function LoginScreen({ navigation }) {
                   setLoading(false);
                 }
               }
-            },
-            { 
-              text: 'Enter Demo Mode', 
-              onPress: async () => {
-                setLoading(true);
-                try {
-                  const demoUser = await loginAsDemo(role, partnerType);
-                  if (role === 'partner') {
-                    navigation.replace(demoUser.isRegistered ? 'PartnerTabs' : 'PartnerRegistration');
-                  } else if (role === 'police') {
-                    navigation.replace(demoUser.isRegistered ? 'PoliceTabs' : 'PoliceRegistration');
-                  } else {
-                    navigation.replace('CustomerTabs');
-                  }
-                } catch (err) {
-                  Alert.alert('Bypass Error', 'Could not start demo session.');
-                } finally {
-                  setLoading(false);
-                }
-              }
             }
+          ]
+        );
+      } else if (e?.isOffline) {
+        Alert.alert(
+          'Offline Mode Available',
+          'No internet connection detected. You can continue right now in Offline Mode for Emergency SOS (112 / SMS), Helplines & Safety Guides.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Continue Offline',
+              onPress: async () => {
+                await enterOfflineMode({ email: emailTrim, role, partnerType: role === 'partner' ? partnerType : null });
+                // AppNavigator automatically switches screens once user state is updated.
+              },
+            },
           ]
         );
       } else {
@@ -259,8 +187,9 @@ export function LoginScreen({ navigation }) {
     const emailTrim = email.trim();
     const passTrim = password.trim();
     const nameTrim = name.trim();
-    if (!nameTrim || !emailTrim || !passTrim) {
-      Alert.alert('Missing Info', 'Please fill in all fields (Name, Email, Password).');
+    const phoneTrim = phone.trim();
+    if (!nameTrim || !phoneTrim || !emailTrim || !passTrim) {
+      Alert.alert('Missing Info', 'Please fill in all fields (Name, Phone, Email, Password).');
       return;
     }
     if (passTrim.length < 6) {
@@ -269,8 +198,22 @@ export function LoginScreen({ navigation }) {
     }
     setLoading(true);
     try {
-      await signUp(emailTrim, passTrim, nameTrim, role, role === 'partner' ? partnerType : null);
+      const created = await signUp(emailTrim, passTrim, nameTrim, phoneTrim, role, role === 'partner' ? partnerType : null);
       Vibration.vibrate(100);
+      if (created?._offlineFallback) {
+        // AppNavigator automatically switches to CustomerTabs / PartnerRegistration once user state is set.
+        setTimeout(() => {
+          Alert.alert(
+            'Offline Mode',
+            'Your account details are saved on this device. Connect to internet later to complete email verification.'
+          );
+        }, 400);
+        return;
+      }
+      if (created?._hasSession) {
+        // AppNavigator automatically switches to CustomerTabs / PartnerRegistration when session is already active.
+        return;
+      }
       navigation.navigate('OTPVerification', { 
         email: emailTrim, 
         password: passTrim, 
@@ -327,16 +270,26 @@ export function LoginScreen({ navigation }) {
 
           {/* Premium Floating White Card */}
           <View style={[styles.authCard, Shadows.card]}>
-            {/* Full Name (Sign Up only) */}
+            {/* Full Name & Phone (Sign Up only) */}
             {mode === 'signup' && (
-              <StyledInput
-                label="Full Name"
-                value={name}
-                onChangeText={setName}
-                placeholder="Enter your name"
-                autoCapitalize="words"
-                style={{ height: 50 }}
-              />
+              <>
+                <StyledInput
+                  label="Full Name"
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Enter your full name"
+                  autoCapitalize="words"
+                  style={{ height: 50 }}
+                />
+                <StyledInput
+                  label="Phone Number"
+                  value={phone}
+                  onChangeText={setPhone}
+                  placeholder="+91 98XXXXXXXX"
+                  keyboardType="phone-pad"
+                  style={{ height: 50 }}
+                />
+              </>
             )}
 
             {/* Email Address */}
@@ -384,7 +337,6 @@ export function LoginScreen({ navigation }) {
                   {[
                     { key: 'customer', icon: '🙋', label: 'Customer' },
                     { key: 'partner',  icon: require('../../assets/garage_icon.png'), label: 'Partner'  },
-                    { key: 'police',   icon: '👮', label: 'Police'  },
                   ].map(r => (
                     <TouchableOpacity
                       key={r.key}
@@ -412,7 +364,7 @@ export function LoginScreen({ navigation }) {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                   {[
                     { key: 'garage',         icon: require('../../assets/garage_icon.png'), label: 'Garage' },
-                    { key: 'hospital',       icon: require('../../assets/hospital_icon.png'), label: 'Mobile Hospital' },
+                    { key: 'hospital',       icon: require('../../assets/hospital_icon.png'), label: 'Mobile Hospital', comingSoon: true },
                     { key: 'restaurant',     icon: require('../../assets/restaurant_icon.png'), label: 'Restaurant' },
                     { key: 'hotel',          icon: require('../../assets/hotel_icon.png'), label: 'Hotel' },
                     { key: 'mobile_fuel_ev', icon: '⛽⚡', label: 'Fuel/EV Station' },
@@ -422,21 +374,35 @@ export function LoginScreen({ navigation }) {
                   ].map(t => (
                     <TouchableOpacity
                       key={t.key}
-                      onPress={() => setPartnerType(t.key)}
+                      onPress={() => {
+                        if (t.comingSoon) {
+                          Alert.alert('Coming Soon', 'Mobile Hospital partner onboarding is coming soon.');
+                          return;
+                        }
+                        setPartnerType(t.key);
+                      }}
                       style={[
                         styles.roleCard,
                         { minWidth: '45%', flex: 0 },
+                        t.comingSoon && { opacity: 0.7 },
                         partnerType === t.key && styles.roleCardSel
                       ]}
                     >
                       {typeof t.icon === 'number' || (t.icon && t.icon.uri) ? (
-                        <Image source={t.icon} style={{ width: 26, height: 26, marginBottom: 4 }} resizeMode="contain" />
+                        <View style={{ width: 46, height: 46, borderRadius: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: '#000000', backgroundColor: '#FFFBE0', marginBottom: 6 }}>
+                          <Image source={t.icon} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                        </View>
                       ) : (
                         <Text style={{ fontSize: 22, marginBottom: 4 }}>{t.icon}</Text>
                       )}
                       <Text style={[styles.roleLbl, partnerType === t.key && { color: Colors.saffron }]}>
                         {t.label}
                       </Text>
+                      {t.comingSoon && (
+                        <View style={{ backgroundColor: '#000000', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginTop: 4 }}>
+                          <Text style={{ fontSize: 7.5, fontWeight: '900', color: '#FFC700' }}>COMING SOON</Text>
+                        </View>
+                      )}
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -471,6 +437,19 @@ export function LoginScreen({ navigation }) {
               />
             )}
 
+            {/* Legal Consent Notice */}
+            <Text style={{ fontSize: 11.5, color: '#64748B', textAlign: 'center', marginTop: 14, lineHeight: 17 }}>
+              By continuing, you agree to our{' '}
+              <Text style={{ color: Colors.saffron, fontWeight: '700' }} onPress={() => navigation.navigate('Legal', { doc: 'terms' })}>
+                Terms &amp; Conditions
+              </Text>
+              {' '}and{' '}
+              <Text style={{ color: Colors.saffron, fontWeight: '700' }} onPress={() => navigation.navigate('Legal', { doc: 'privacy' })}>
+                Privacy Policy
+              </Text>
+              .
+            </Text>
+
             {/* Toggle links */}
             <View style={{ marginTop: 20, alignItems: 'center', gap: 14 }}>
               {mode === 'signin' && (
@@ -503,25 +482,33 @@ export function LoginScreen({ navigation }) {
                   </Text>
                 </TouchableOpacity>
               )}
-            </View>
 
-            {/* Quick Demo Bypass */}
-            <TouchableOpacity
-              onPress={handleDemoLogin}
-              style={{
-                marginTop: 18,
-                paddingVertical: 12,
-                alignItems: 'center',
-                borderWidth: 1.5,
-                borderColor: '#FF9500',
-                borderRadius: 12,
-                backgroundColor: 'rgba(255,149,0,0.06)'
-              }}
-            >
-              <Text style={{ fontFamily: Typography.bodyBold, fontSize: 13, color: '#CC4A00', fontWeight: 'bold' }}>
-                ⚡ Bypass OTP / Enter Demo Mode
-              </Text>
-            </TouchableOpacity>
+              <TouchableOpacity
+                onPress={async () => {
+                  await enterOfflineMode({
+                    name: name.trim(),
+                    phone: phone.trim(),
+                    email: email.trim(),
+                    role,
+                    partnerType: role === 'partner' ? partnerType : null,
+                  });
+                  // AppNavigator automatically switches screens once user state is updated.
+                }}
+                style={{
+                  marginTop: 6,
+                  paddingVertical: 10,
+                  paddingHorizontal: 18,
+                  borderRadius: 10,
+                  borderWidth: 1.5,
+                  borderColor: '#0F172A',
+                  backgroundColor: '#FFF7ED',
+                }}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#9A3412' }}>
+                  Continue Offline (No Internet Mode)
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -535,50 +522,8 @@ export function LoginScreen({ navigation }) {
 
 export function OTPVerificationScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
-  const { email, password, role, type, partnerType } = route?.params || {}; 
-  const { verifySignUpOTP, verifyResetPasswordOTP, resendVerificationOTP, loginWithPassword, loginAsDemo } = useAuth();
-
-  async function handleBypassOTP() {
-    setLoading(true);
-    try {
-      if (password) {
-        try {
-          const activeUser = await loginWithPassword(email, password, role);
-          if (role === 'partner') {
-            navigation.replace(activeUser.isRegistered ? 'PartnerTabs' : 'PartnerRegistration');
-          } else if (role === 'police') {
-            navigation.replace(activeUser.isRegistered ? 'PoliceTabs' : 'PoliceRegistration');
-          } else {
-            navigation.replace('CustomerTabs');
-          }
-        } catch (authError) {
-          console.warn("Supabase auth bypass failed, logging in as local demo user:", authError);
-          const demoUser = await loginAsDemo(role || 'customer', partnerType || 'garage');
-          Alert.alert("Authentication Bypass", "Logging you in via Demo Mode due to SMTP server limits.");
-          if (role === 'partner') {
-            navigation.replace(demoUser.isRegistered ? 'PartnerTabs' : 'PartnerRegistration');
-          } else if (role === 'police') {
-            navigation.replace(demoUser.isRegistered ? 'PoliceTabs' : 'PoliceRegistration');
-          } else {
-            navigation.replace('CustomerTabs');
-          }
-        }
-      } else {
-        const demoUser = await loginAsDemo(role || 'customer', partnerType || 'garage');
-        if (role === 'partner') {
-          navigation.replace(demoUser.isRegistered ? 'PartnerTabs' : 'PartnerRegistration');
-        } else if (role === 'police') {
-          navigation.replace(demoUser.isRegistered ? 'PoliceTabs' : 'PoliceRegistration');
-        } else {
-          navigation.replace('CustomerTabs');
-        }
-      }
-    } catch (e) {
-      Alert.alert("Bypass Failed", e.message || "Failed to bypass OTP.");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const { email, role, type } = route?.params || {}; 
+  const { verifySignUpOTP, verifyResetPasswordOTP, resendVerificationOTP } = useAuth();
 
   const [otp, setOtp]         = useState(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
@@ -733,28 +678,6 @@ export function OTPVerificationScreen({ route, navigation }) {
               loading={loading}
               style={{ marginTop: 24, height: 50 }}
             />
-
-            {type === 'signup' && (
-              <TouchableOpacity
-                onPress={handleBypassOTP}
-                style={{ marginTop: 14, paddingVertical: 10, alignItems: 'center', borderWidth: 1, borderColor: '#FF9500', borderRadius: 10 }}
-              >
-                <Text style={{ fontFamily: Typography.bodyBold, fontSize: 13, color: '#FF9500' }}>
-                  ⚡ Bypass OTP (Demo Mode)
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            {type === 'forgot' && (
-              <TouchableOpacity
-                onPress={() => navigation.replace('ResetPassword')}
-                style={{ marginTop: 14, paddingVertical: 10, alignItems: 'center', borderWidth: 1, borderColor: '#FF9500', borderRadius: 10 }}
-              >
-                <Text style={{ fontFamily: Typography.bodyBold, fontSize: 13, color: '#FF9500' }}>
-                  ⚡ Bypass to Reset Password (Demo)
-                </Text>
-              </TouchableOpacity>
-            )}
 
             <TouchableOpacity
               onPress={() => navigation.navigate('Login')}

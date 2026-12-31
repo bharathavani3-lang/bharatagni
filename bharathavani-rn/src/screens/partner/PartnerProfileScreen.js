@@ -8,29 +8,28 @@ import {
   TextInput, Alert, Switch, StatusBar, Image, ActivityIndicator
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, Typography, Spacing, Shadows, Radius } from '../../theme';
+import { supabase } from '../../services/supabase';
 import { useAuth } from '../../hooks/useAuth';
 
 export default function PartnerProfileScreen({ navigation }) {
   const insets = useSafeAreaInsets();
-  const { user, setUser, signOut } = useAuth();
+  const { user, setUser, updateUserProfile, signOut } = useAuth();
   
   // States
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
 
-  // Edit States
-  const [businessName, setBusinessName] = useState(user?.businessName || 'VANGUARD EMERGENCY SOLUTIONS');
-  const [ownerName, setOwnerName] = useState(user?.ownerName || 'Ravi Prakash');
-  const [mobileNumber, setMobileNumber] = useState(user?.mobileNumber || '+91 98785 43210');
-  const [whatsappNumber, setWhatsappNumber] = useState(user?.whatsappNumber || 'ops@vanguard.in');
-  const [fullAddress, setFullAddress] = useState(user?.fullAddress || 'Sector 12, Dwarka, New Delhi - 110075');
-  const [pinCode, setPinCode] = useState(user?.pinCode || '110075');
-  const [bio, setBio] = useState(
-    user?.bio || 
-    'Specializing in rapid-response fire suppression and urban disaster management since 2012. Vanguard maintains a fleet of 15 heavy-duty firefighting units and 8 advanced life support ambulances strategically stationed across the NCR region.'
-  );
+  // Real user fields only (no fake/demo placeholders)
+  const [businessName, setBusinessName] = useState(user?.businessName || '');
+  const [ownerName, setOwnerName] = useState(user?.ownerName || user?.name || '');
+  const [mobileNumber, setMobileNumber] = useState(user?.mobileNumber || user?.phone || '');
+  const [whatsappNumber, setWhatsappNumber] = useState(user?.whatsappNumber || user?.email || '');
+  const [fullAddress, setFullAddress] = useState(user?.fullAddress || '');
+  const [pinCode, setPinCode] = useState(user?.pinCode || '');
+  const [bio, setBio] = useState(user?.bio || '');
 
   const handleResetOnboarding = () => {
     Alert.alert(
@@ -63,16 +62,45 @@ export default function PartnerProfileScreen({ navigation }) {
     );
   };
 
-  const handleSaveChanges = () => {
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Partner Account',
+      'This will permanently remove your business listing, live location, profile, and local cache, and sign you out. Financial ledger records required by law may be retained. Continue?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Account',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              if (user?.uid) {
+                await supabase.from('partner_locations').delete().eq('id', user.uid);
+                await supabase.from('users').delete().eq('id', user.uid);
+              }
+              await AsyncStorage.clear();
+              await signOut();
+              Alert.alert(
+                'Account Deleted',
+                'Your partner profile and device data have been removed. To confirm full auth-credential erasure, email contact@bharatagni.in.'
+              );
+            } catch (e) {
+              Alert.alert('Delete Failed', e?.message || 'Could not delete right now. Email contact@bharatagni.in.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleSaveChanges = async () => {
     if (!businessName || !mobileNumber || !fullAddress) {
       Alert.alert('Error', 'Mandatory details cannot be left blank.');
       return;
     }
-    
+
     setLoading(true);
-    setTimeout(() => {
-      setUser({
-        ...user,
+    try {
+      await updateUserProfile({
         businessName,
         ownerName,
         mobileNumber,
@@ -82,9 +110,12 @@ export default function PartnerProfileScreen({ navigation }) {
         bio,
       });
       setIsEditing(false);
+      Alert.alert('Success', 'Operations profile saved to your account.');
+    } catch (e) {
+      Alert.alert('Save Failed', e.message || 'Could not update your profile.');
+    } finally {
       setLoading(false);
-      Alert.alert('Success', 'Operations profile updated successfully.');
-    }, 600);
+    }
   };
 
   return (
@@ -110,7 +141,7 @@ export default function PartnerProfileScreen({ navigation }) {
         {/* Title Block */}
         <View style={styles.titleBlock}>
           <Text style={styles.pageTitle}>PARTNER PROFILE</Text>
-          <Text style={styles.pageSubtitle}>UID: BA-NDLS-2024-0891</Text>
+          <Text style={styles.pageSubtitle}>UID: {user?.uid || '—'}</Text>
         </View>
 
         {/* Deployment Readiness Switch */}
@@ -222,87 +253,45 @@ export default function PartnerProfileScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Card 3: Service Capabilities */}
+        {/* Card 3: Verification & Documents (Real Status Only) */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>⚙️ SERVICE CAPABILITIES</Text>
-          
-          <View style={styles.capabilitiesGrid}>
-            
-            <View style={styles.gridRow}>
-              <View style={styles.capabilityBadge}>
-                <Text style={{ fontSize: 18 }}>🧯</Text>
-                <Text style={styles.capabilityText}>FIRE SUPPRESSION</Text>
-              </View>
-              <View style={styles.capabilityBadge}>
-                <Text style={{ fontSize: 18 }}>🏥</Text>
-                <Text style={styles.capabilityText}>LIFE SUPPORT</Text>
-              </View>
-            </View>
-
-            <View style={styles.gridRow}>
-              <View style={styles.capabilityBadge}>
-                <Text style={{ fontSize: 18 }}>💧</Text>
-                <Text style={styles.capabilityText}>FLOOD RESCUE</Text>
-              </View>
-              <View style={styles.capabilityBadge}>
-                <Text style={{ fontSize: 18 }}>🚫</Text>
-                <Text style={styles.capabilityText}>HAZMAT RECOVERY</Text>
-              </View>
-            </View>
-
-            <View style={styles.gridRow}>
-              <View style={styles.capabilityBadge}>
-                <Text style={{ fontSize: 18 }}>🔍</Text>
-                <Text style={styles.capabilityText}>SEARCH & RESCUE</Text>
-              </View>
-              <View style={styles.capabilityBadge}>
-                <Text style={{ fontSize: 18 }}>⏱️</Text>
-                <Text style={styles.capabilityText}>COORDINATION</Text>
-              </View>
-            </View>
-
-          </View>
-        </View>
-
-        {/* Card 4: Verification & Documents */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>🛡️ VERIFICATION & DOCUMENTS</Text>
-          
+          <Text style={styles.cardTitle}>🛡️ VERIFICATION &amp; KYC</Text>
           <View style={styles.documentItem}>
-            <Text style={{ fontSize: 18 }}>📄</Text>
-            <View style={{ flex: 1, marginLeft: 8 }}>
-              <Text style={styles.documentName}>GST Certificate</Text>
-              <Text style={styles.documentMeta}>VERIFIED: JAN 2024</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.documentName}>Partner Verification Status</Text>
+              <Text style={styles.documentMeta}>
+                STATUS: {String(user?.verificationStatus || 'Pending').toUpperCase()}
+              </Text>
             </View>
-            <TouchableOpacity style={styles.viewDocBtn} onPress={() => Alert.alert('Document View', 'Opening PDF certificate...')}>
-              <Text style={styles.viewDocBtnIcon}>👁️</Text>
-            </TouchableOpacity>
           </View>
-
-          <View style={styles.documentItem}>
-            <Text style={{ fontSize: 18 }}>📄</Text>
-            <View style={{ flex: 1, marginLeft: 8 }}>
-              <Text style={styles.documentName}>Trade License</Text>
-              <Text style={styles.documentMeta}>EXPIRES: DEC 2025</Text>
-            </View>
-            <TouchableOpacity style={styles.viewDocBtn} onPress={() => Alert.alert('Document View', 'Opening PDF license...')}>
-              <Text style={styles.viewDocBtnIcon}>👁️</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Upload new doc */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.uploadDocBtn}
-            onPress={() => Alert.alert('Upload Document', 'Upload document modal triggered.')}
+            onPress={() => navigation.navigate('KYC')}
           >
-            <Text style={styles.uploadDocText}>+ UPLOAD NEW DOCUMENT</Text>
+            <Text style={styles.uploadDocText}>OPEN KYC &amp; DOCUMENT VERIFICATION</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Developer Reset Onboarding Control */}
-        <View style={styles.developerCard}>
-          <TouchableOpacity style={styles.devResetBtn} onPress={handleResetOnboarding}>
-            <Text style={styles.devResetText}>⚡ Reset Profile for Testing Flow</Text>
+        {/* Legal & Account Deletion (Google Play Compliance) */}
+        <View style={styles.card}>
+          <Text style={[styles.pageSubtitle, { marginBottom: 10 }]}>LEGAL &amp; ACCOUNT</Text>
+          <TouchableOpacity
+            style={styles.uploadDocBtn}
+            onPress={() => navigation.navigate('Legal', { doc: 'privacy' })}
+          >
+            <Text style={styles.uploadDocText}>PRIVACY POLICY</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.uploadDocBtn, { marginTop: 8 }]}
+            onPress={() => navigation.navigate('Legal', { doc: 'terms' })}
+          >
+            <Text style={styles.uploadDocText}>TERMS &amp; CONDITIONS</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.uploadDocBtn, { marginTop: 8, borderColor: '#B31B1B', backgroundColor: '#FFF1F0' }]}
+            onPress={handleDeleteAccount}
+          >
+            <Text style={[styles.uploadDocText, { color: '#B31B1B' }]}>DELETE ACCOUNT &amp; DATA</Text>
           </TouchableOpacity>
         </View>
 

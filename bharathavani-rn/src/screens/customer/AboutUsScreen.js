@@ -36,7 +36,7 @@ export default function AboutUsScreen({ navigation }) {
           <View style={styles.servicesGrid}>
             {[
               'Ambulance Services', 'Hospitals', 'Mobile Hospitals',
-              'Police', 'Fire & Rescue', 'Garages & Mechanics',
+              'Garages & Mechanics',
               'Towing Services', 'Fuel Delivery', 'EV Charging Stations',
               'Restaurants', 'Accommodation', 'Pharmacies', 'Roadside Assistance'
             ].map((svc, i) => (
@@ -84,18 +84,24 @@ export default function AboutUsScreen({ navigation }) {
           <Text style={styles.cardHeaderTitle}>APP DETAILS</Text>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>App Version</Text>
-            <Text style={styles.metaValue}>v1.2.0 (Release)</Text>
+            <Text style={styles.metaValue}>v1.0.0 (Release)</Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Privacy Policy</Text>
-            <TouchableOpacity onPress={() => Linking.openURL('https://bharatagni.in/privacy')}>
+            <TouchableOpacity onPress={() => navigation.navigate('Legal', { doc: 'privacy' })}>
               <Text style={styles.metaLink}>View Policy</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Terms & Conditions</Text>
-            <TouchableOpacity onPress={() => Linking.openURL('https://bharatagni.in/terms')}>
+            <TouchableOpacity onPress={() => navigation.navigate('Legal', { doc: 'terms' })}>
               <Text style={styles.metaLink}>View Terms</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.metaRow}>
+            <Text style={styles.metaLabel}>Account & Data Deletion</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Legal', { doc: 'deletion' })}>
+              <Text style={styles.metaLink}>View Details</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.metaRow}>

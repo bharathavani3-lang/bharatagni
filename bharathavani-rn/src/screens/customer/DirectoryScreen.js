@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────
-//  BharatAgni – Dynamic Service Directory (Customer)
+//  BharatAgni – Dynamic Service Directory (Real Partners + Official IN Helplines)
 // ─────────────────────────────────────────────
 
 import React, { useEffect, useState } from 'react';
@@ -7,184 +7,143 @@ import {
   View, Text, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity, Linking
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors, Typography, Shadows } from '../../theme';
+import { Colors, Typography, Shadows, Spacing, Radius } from '../../theme';
 import { AppHeader } from '../../components';
+import { fetchRegisteredPartners } from '../../services/partners';
 
-const MOCK_DATA = {
-  fuel: [
-    { id: 'f1', name: 'HP Express Highway Depot', meta: 'Petrol · Diesel · CNG · EV Charging · 24h Food Plaza', distance: '1.8 km', eta: '4', phone: '+919999911111' },
-    { id: 'f2', name: 'Indian Oil Highway Station', meta: 'Petrol · Diesel · Nitrogen Air · Clean Washrooms', distance: '4.5 km', eta: '8', phone: '+919999922222' },
-    { id: 'f3', name: 'Bharat Petroleum Oasis', meta: 'Petrol · Diesel · Heavy Vehicle Bay · AC Rest Area', distance: '9.2 km', eta: '16', phone: '+919999933333' },
-  ],
-  pharmacy: [
-    { id: 'p1', name: 'Apollo Pharmacy 24/7', meta: 'Emergency Medicines · First Aid Kits · Oxygen Cylinders', distance: '2.3 km', eta: '5', phone: '104' },
-    { id: 'p2', name: 'MedPlus Highway Dispensary', meta: '24-hour delivery · Critical care support · General meds', distance: '5.1 km', eta: '9', phone: '104' },
-    { id: 'p3', name: 'Government Medical Outpost', meta: 'Free emergency supplies · Anti-venom · Ambulance link', distance: '8.7 km', eta: '15', phone: '104' },
-  ],
-  atm: [
-    { id: 'a1', name: 'SBI 24h Secure ATM', meta: 'Cash Dispenser · Guarded 24/7 · Cash Deposit', distance: '0.8 km', eta: '2', phone: '1800112211' },
-    { id: 'a2', name: 'HDFC Bank Highway ATM', meta: 'Guarded cabin · Multi-card cash withdrawal', distance: '3.6 km', eta: '7', phone: '18602676161' },
-    { id: 'a3', name: 'ICICI Bank Express ATM', meta: 'Active cash dispenser · Safe parking zone', distance: '7.4 km', eta: '12', phone: '18001038181' },
-  ],
-  fire: [
-    { id: 'fd1', name: 'NH-44 Sector 5 Fire Station', meta: '4 Response Engines · Hazmat Unit · Search & Rescue Crew', distance: '3.9 km', eta: '6', phone: '101' },
-    { id: 'fd2', name: 'Highway Emergency Fire Tender', meta: 'Rapid deployment unit · Foam & water extinguisher', distance: '6.2 km', eta: '10', phone: '101' },
-  ],
-  security: [
-    { id: 's1', name: 'NH-44 Highway Patrol Unit 4', meta: 'Active Police Cruiser · 2 Officers · Emergency Assist', distance: '2.1 km', eta: '4', phone: '100' },
-    { id: 's2', name: 'Civilian Highway Vigilance Post', meta: 'Vetted guards · SOS Communication Node · Guarded stop', distance: '5.4 km', eta: '9', phone: '100' },
-  ],
+const OFFICIAL_HELPLINES = [
+  { id: 'hl-112', name: 'National Emergency Response', meta: 'All-in-one India emergency dispatch (24×7)', phone: '112' },
+  { id: 'hl-108', name: 'Emergency Ambulance (108)', meta: 'Free emergency medical transport across India', phone: '108' },
+  { id: 'hl-102', name: 'Ambulance Helpline (102)', meta: 'National medical & maternal ambulance line', phone: '102' },
+  { id: 'hl-104', name: 'Health Helpline (104)', meta: '24×7 medical advice & pharmacy guidance', phone: '104' },
+  { id: 'hl-1033', name: 'National Highway Helpline', meta: 'NHAI 24×7 roadside assistance across highways', phone: '1033' },
+  { id: 'hl-1091', name: 'Women Helpline', meta: '24×7 national safety helpline', phone: '1091' },
+];
+
+const TYPE_MAP = {
+  fuel: ['fuel', 'fuel_delivery', 'ev_charging', 'ev_charge', 'mobile_fuel_ev'],
+  pharmacy: ['pharmacy'],
+  atm: ['atm'],
+  security: ['security', 'roadside_assistance'],
 };
 
 const HEADERS = {
-  fuel: { title: '⛽ Fuel Stations', color: Colors.gradSaffron },
-  pharmacy: { title: '💊 24/7 Pharmacy', color: Colors.gradGreen },
-  atm: { title: '💰 Highway ATMs', color: Colors.gradBlue },
-  fire: { title: '🚒 Fire Outposts', color: Colors.gradRed },
-  security: { title: '🛡️ Highway Security', color: Colors.gradDark },
+  fuel: { title: 'Fuel & EV Hubs', color: Colors.gradSaffron },
+  pharmacy: { title: '24/7 Pharmacy', color: Colors.gradGreen },
+  atm: { title: 'Highway ATMs', color: Colors.gradBlue },
+  security: { title: 'Safety Shield', color: Colors.gradDark },
+  helplines: { title: 'Official Helplines', color: Colors.gradRed },
 };
 
 export default function DirectoryScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
-  const { serviceType } = route?.params || { serviceType: 'fuel' };
+  const serviceType = route?.params?.serviceType || 'helplines';
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const headerInfo = HEADERS[serviceType] || HEADERS.helplines;
+
+  const loadDirectory = async () => {
+    setLoading(true);
+    setError(null);
+    if (serviceType === 'helplines') {
+      setItems(OFFICIAL_HELPLINES);
+      setLoading(false);
+      return;
+    }
+    try {
+      const types = TYPE_MAP[serviceType] || [];
+      const partners = await fetchRegisteredPartners(types);
+      setItems(partners);
+    } catch (e) {
+      setError(e.message || 'Unable to load directory.');
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    (async () => {
-      setLoading(true);
-      await new Promise(r => setTimeout(r, 600)); // simulate fetching
-      setItems(MOCK_DATA[serviceType] || []);
-      setLoading(false);
-    })();
+    loadDirectory();
   }, [serviceType]);
 
-  const config = HEADERS[serviceType] || { title: 'Services Directory', color: Colors.gradSaffron };
-
   return (
-    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: '#FFC700' }}>
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: Colors.offWhite }}>
       <AppHeader
-        title={config.title}
+        title={headerInfo.title}
         onBack={() => navigation.goBack()}
-        gradColors={config.color}
+        gradColors={headerInfo.color}
       />
-      
-      {loading ? (
-        <ActivityIndicator size="large" color="#000" style={{ marginTop: 40 }} />
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.id}
-          ListHeaderComponent={
-            <Text style={styles.nearbyLabel}>Nearest vetted {serviceType} nodes on your highway route</Text>
-          }
-          renderItem={({ item }) => (
-            <View style={styles.brutalistCard}>
-              <View style={styles.brutalistCardHeader}>
-                <Text style={styles.brutalistCardHeaderTitle}>{item.name.toUpperCase()}</Text>
-              </View>
-              <View style={styles.brutalistCardBody}>
-                <Text style={styles.meta}>{item.meta}</Text>
-                
-                <View style={styles.infoRow}>
-                  <Text style={styles.distanceText}>📍 {item.distance} · approx {item.eta} mins away</Text>
-                </View>
 
-                <View style={styles.actionRow}>
-                  <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL(`tel:${item.phone}`)}>
-                    <Text style={styles.callBtnText}>📞 CALL SUPPORT</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity 
-                    style={[styles.callBtn, { backgroundColor: '#FFFFFF' }]} 
-                    onPress={() => Linking.openURL(`https://maps.google.com/?q=${item.name}`)}
-                  >
-                    <Text style={[styles.callBtnText, { color: '#000000' }]}>📍 DIRECTIONS</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.id || item.uid}
+        refreshing={loading}
+        onRefresh={loadDirectory}
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name}>{item.name}</Text>
+              <Text style={styles.meta}>{item.address || item.meta}</Text>
             </View>
-          )}
-          contentContainerStyle={{ paddingVertical: 12, paddingHorizontal: 16, paddingBottom: 40 }}
-        />
-      )}
+            {item.phone ? (
+              <TouchableOpacity
+                style={styles.callBtn}
+                onPress={() => Linking.openURL(`tel:${item.phone}`)}
+              >
+                <Text style={styles.callBtnText}>📞 {item.phone}</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        )}
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator size="large" color={Colors.saffron} style={{ marginTop: 48 }} />
+          ) : (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyTitle}>
+                {error ? 'Unable to load directory' : 'No partners registered in this category yet'}
+              </Text>
+              <Text style={styles.emptySub}>
+                {error || 'Only real signed-up partners appear here. For emergencies, call 112 or 1033.'}
+              </Text>
+              <TouchableOpacity style={styles.retryBtn} onPress={() => Linking.openURL('tel:112')}>
+                <Text style={styles.retryText}>CALL 112</Text>
+              </TouchableOpacity>
+            </View>
+          )
+        }
+        contentContainerStyle={{ padding: Spacing.md, gap: 10, flexGrow: 1 }}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  nearbyLabel: { 
-    fontSize: 11, 
-    color: '#000000', 
-    fontFamily: Typography.displayBold,
-    fontWeight: 'bold',
-    marginBottom: 12,
-    marginHorizontal: 4,
-    textTransform: 'uppercase',
-  },
-  brutalistCard: {
-    marginBottom: 14,
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: Colors.white,
+    borderWidth: 1.5,
+    borderColor: '#000',
+    borderRadius: Radius.md,
+    padding: Spacing.md,
     ...Shadows.card,
   },
-  brutalistCardHeader: {
-    backgroundColor: '#FFFBE0',
-    borderWidth: 1.5,
-    borderColor: '#000000',
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
+  name: { fontFamily: Typography.displayBold, fontSize: 13.5, fontWeight: '800', color: '#000' },
+  meta: { fontFamily: Typography.body, fontSize: 11, color: '#555', marginTop: 2, lineHeight: 15 },
+  callBtn: {
+    backgroundColor: '#000',
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 8,
+    borderRadius: Radius.sm,
   },
-  brutalistCardHeaderTitle: {
-    fontFamily: Typography.displayBold,
-    fontSize: 10.5,
-    color: '#000000',
-    fontWeight: '950',
-    letterSpacing: 0.5,
-  },
-  brutalistCardBody: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#000000',
-    borderTopWidth: 0,
-    borderBottomLeftRadius: 6,
-    borderBottomRightRadius: 6,
-    padding: 14,
-  },
-  meta: { 
-    fontFamily: Typography.body, 
-    fontSize: 12, 
-    color: '#333333', 
-    lineHeight: 16,
-  },
-  infoRow: {
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  distanceText: { 
-    fontFamily: Typography.displayBold, 
-    fontSize: 9.5, 
-    color: '#555555',
-    fontWeight: 'bold',
-  },
-  actionRow: { 
-    flexDirection: 'row', 
-    gap: 8,
-    marginTop: 10,
-  },
-  callBtn: { 
-    flex: 1, 
-    backgroundColor: '#E6DDBA', 
-    paddingVertical: 10, 
-    borderRadius: 4, 
-    borderWidth: 1.5,
-    borderColor: '#000000',
-    alignItems: 'center', 
-    justifyContent: 'center',
-  },
-  callBtnText: { 
-    fontFamily: Typography.displayBold, 
-    fontSize: 10.5, 
-    color: '#000000', 
-    fontWeight: '900',
-  }
+  callBtnText: { fontFamily: Typography.displayBold, fontSize: 11, color: '#FFC700', fontWeight: '900' },
+  emptyCard: { marginTop: 20, backgroundColor: '#FFFBE0', borderWidth: 2, borderColor: '#000', borderRadius: Radius.lg, padding: Spacing.xl, alignItems: 'center', ...Shadows.card },
+  emptyTitle: { fontFamily: Typography.displayBold, fontSize: 14.5, fontWeight: '900', color: '#000', textAlign: 'center' },
+  emptySub: { fontFamily: Typography.body, fontSize: 12, color: '#444', textAlign: 'center', marginTop: 6, lineHeight: 17 },
+  retryBtn: { marginTop: 14, backgroundColor: '#B31B1B', paddingHorizontal: 20, paddingVertical: 10, borderRadius: Radius.sm },
+  retryText: { fontFamily: Typography.displayBold, fontSize: 11.5, fontWeight: '900', color: '#FFFFFF' },
 });

@@ -1,110 +1,233 @@
 // ─────────────────────────────────────────────
-//  BharatAgni – Hospital & Medical Screen (Customer)
+//  BharatAgni – Mobile Hospital Screen (Coming Soon)
 // ─────────────────────────────────────────────
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
-  View, Text, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity, Linking, Image
+  View, Text, StyleSheet, TouchableOpacity, Linking, Image, StatusBar
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors, Typography, Spacing, Shadows } from '../../theme';
-import { AppHeader } from '../../components';
+import { Colors, Typography, Spacing, Shadows, Radius } from '../../theme';
 
 export default function HospitalScreen({ navigation }) {
   const insets = useSafeAreaInsets();
-  const [hospitals, setHospitals] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      await new Promise(r => setTimeout(r, 600)); // simulate fetching
-      setHospitals(MOCK_HOSPITALS);
-      setLoading(false);
-    })();
-  }, []);
 
   const handleCall = (phone) => {
     Linking.openURL(`tel:${phone}`);
   };
 
   return (
-    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: Colors.offWhite }}>
-      <AppHeader
-        title="🏥 Mobile Hospital"
-        onBack={() => navigation.goBack()}
-        gradColors={Colors.gradRed}
-      />
-      
-      {loading ? (
-        <ActivityIndicator size="large" color={Colors.red} style={{ marginTop: 40 }} />
-      ) : (
-        <FlatList
-          data={hospitals}
-          keyExtractor={(item) => item.id}
-          ListHeaderComponent={
-            <Text style={styles.nearbyLabel}>Nearest medical responders & trauma care on your route</Text>
-          }
-          renderItem={({ item }) => (
-            <View style={styles.hospitalCard}>
-              <View style={styles.headerRow}>
-                <View style={styles.avatar}>
-                  <Image source={require('../../assets/hospital_icon.png')} style={{ width: 28, height: 28 }} resizeMode="contain" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.name}>{item.name}</Text>
-                  <Text style={styles.meta}>{item.meta}</Text>
-                </View>
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{item.distance}</Text>
-                </View>
-              </View>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
 
-              <View style={styles.divider} />
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <Text style={styles.backArrow}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>MOBILE HOSPITAL</Text>
+        <View style={styles.headerBadge}>
+          <Text style={styles.headerBadgeText}>SOON</Text>
+        </View>
+      </View>
 
-              <View style={styles.actionRow}>
-                <TouchableOpacity style={styles.callBtn} onPress={() => handleCall(item.phone)}>
-                  <Text style={styles.callBtnText}>📞 CALL ICU</Text>
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  style={[styles.callBtn, { backgroundColor: '#FFFBE0', borderColor: '#B31B1B', borderWidth: 1.5 }]} 
-                  onPress={() => navigation.navigate('BookingConfirm', { type: 'hospital', name: item.name, cost: 500 })}
-                >
-                  <Text style={[styles.callBtnText, { color: '#B31B1B' }]}>🚑 DISPATCH</Text>
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  style={[styles.callBtn, { backgroundColor: '#E3F2FD' }]} 
-                  onPress={() => Linking.openURL(`https://maps.google.com/?q=${item.name}`)}
-                >
-                  <Text style={[styles.callBtnText, { color: '#1976D2' }]}>📍 MAP</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
-          contentContainerStyle={{ paddingVertical: 8, paddingBottom: 40 }}
-        />
-      )}
+      {/* Main Content */}
+      <View style={styles.content}>
+        <View style={styles.card}>
+          <View style={styles.iconCircle}>
+            <Image
+              source={require('../../assets/hospital_icon.png')}
+              style={styles.iconImg}
+              resizeMode="contain"
+            />
+          </View>
+
+          <View style={styles.comingSoonPill}>
+            <Text style={styles.comingSoonPillText}>● COMING SOON</Text>
+          </View>
+
+          <Text style={styles.title}>Mobile Hospital</Text>
+          <Text style={styles.subtitle}>
+            24/7 critical care vans, mobile ICU units, and on-route medical response are launching soon on BharatAgni.
+          </Text>
+
+          <View style={styles.divider} />
+
+          <Text style={styles.emergencyLabel}>NEED IMMEDIATE MEDICAL HELP?</Text>
+          <View style={styles.btnRow}>
+            <TouchableOpacity style={styles.callBtn} onPress={() => handleCall('102')}>
+              <Text style={styles.callBtnText}>📞 CALL 102</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.callBtn, styles.callBtnAlt]} onPress={() => handleCall('112')}>
+              <Text style={[styles.callBtnText, { color: '#000000' }]}>🚨 CALL 112</Text>
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity style={styles.backHomeBtn} onPress={() => navigation.goBack()}>
+            <Text style={styles.backHomeBtnText}>← BACK TO HOME</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </View>
   );
 }
 
-const MOCK_HOSPITALS = [
-  { id: 'h1', name: 'NH-44 Apollo Trauma Center', meta: '24/7 ICU · Cardiac Ambulance · Emergency Surgery', distance: '3.2 km', phone: '102' },
-  { id: 'h2', name: 'Highway Care Clinic & First Aid', meta: 'General Physician · Trauma Support · Ambulance', distance: '5.8 km', phone: '112' },
-  { id: 'h3', name: 'Apex Multi-speciality Hospital', meta: 'Full ICU · CT Scan · 6 Certified Trauma Ambulances', distance: '12.4 km', phone: '99999888' },
-];
-
 const styles = StyleSheet.create({
-  nearbyLabel: { paddingHorizontal: Spacing.lg, paddingVertical: 8, fontSize: 12, color: Colors.muted, fontFamily: Typography.bodyMedium },
-  hospitalCard: { backgroundColor: Colors.white, borderRadius: 16, padding: Spacing.md, marginHorizontal: Spacing.md, marginBottom: 10, ...Shadows.card },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#FFEBEE', alignItems: 'center', justifyContent: 'center' },
-  name: { fontFamily: Typography.displayBold, fontSize: 14, color: Colors.dark, fontWeight: '800' },
-  meta: { fontFamily: Typography.body, fontSize: 11, color: Colors.muted, marginTop: 2, lineHeight: 15 },
-  badge: { backgroundColor: '#FFEBEE', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  badgeText: { fontFamily: Typography.bodyBold, fontSize: 10, color: Colors.red, fontWeight: '700' },
-  divider: { height: 1, backgroundColor: '#EEE', marginVertical: Spacing.md },
-  actionRow: { flexDirection: 'row', gap: 8 },
-  callBtn: { flex: 1, backgroundColor: '#FFEBEE', paddingVertical: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  callBtnText: { fontFamily: Typography.displayBold, fontSize: 11, color: Colors.red, fontWeight: 'bold' }
+  container: {
+    flex: 1,
+    backgroundColor: '#FFC700',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    backgroundColor: '#FFFBE0',
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#000000',
+  },
+  backBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backArrow: {
+    fontSize: 20,
+    color: '#000000',
+    fontWeight: 'bold',
+  },
+  headerTitle: {
+    fontFamily: Typography.displayBold,
+    fontSize: 13.5,
+    color: '#000000',
+    fontWeight: '900',
+    letterSpacing: 0.8,
+  },
+  headerBadge: {
+    backgroundColor: '#000000',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.sm,
+  },
+  headerBadgeText: {
+    color: '#FFC700',
+    fontFamily: Typography.displayBold,
+    fontSize: 9,
+    fontWeight: '900',
+  },
+  content: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.lg,
+  },
+  card: {
+    backgroundColor: '#FFFBE0',
+    borderWidth: 2,
+    borderColor: '#000000',
+    borderRadius: Radius.lg,
+    padding: Spacing.xl,
+    alignItems: 'center',
+    ...Shadows.card,
+  },
+  iconCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 24,
+    backgroundColor: '#FFFBE0',
+    borderWidth: 2,
+    borderColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginBottom: Spacing.md,
+    ...Shadows.card,
+  },
+  iconImg: {
+    width: '100%',
+    height: '100%',
+  },
+  comingSoonPill: {
+    backgroundColor: '#000000',
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    marginBottom: Spacing.sm,
+  },
+  comingSoonPillText: {
+    fontFamily: Typography.displayBold,
+    fontSize: 10.5,
+    color: '#FFC700',
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+  title: {
+    fontFamily: Typography.displayBold,
+    fontSize: 22,
+    color: '#000000',
+    fontWeight: '900',
+    marginTop: 4,
+  },
+  subtitle: {
+    fontFamily: Typography.body,
+    fontSize: 13,
+    color: '#333333',
+    textAlign: 'center',
+    lineHeight: 19,
+    marginTop: 8,
+  },
+  divider: {
+    width: '100%',
+    height: 1.5,
+    backgroundColor: '#000000',
+    marginVertical: Spacing.lg,
+    opacity: 0.2,
+  },
+  emergencyLabel: {
+    fontFamily: Typography.displayBold,
+    fontSize: 10,
+    color: '#B31B1B',
+    fontWeight: '900',
+    letterSpacing: 0.6,
+    marginBottom: 10,
+  },
+  btnRow: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  callBtn: {
+    flex: 1,
+    backgroundColor: '#B31B1B',
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    borderRadius: Radius.sm,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  callBtnAlt: {
+    backgroundColor: '#FFC700',
+  },
+  callBtnText: {
+    fontFamily: Typography.displayBold,
+    fontSize: 12,
+    color: '#FFFFFF',
+    fontWeight: '900',
+  },
+  backHomeBtn: {
+    width: '100%',
+    backgroundColor: '#000000',
+    borderRadius: Radius.full,
+    paddingVertical: 13,
+    alignItems: 'center',
+    marginTop: Spacing.md,
+  },
+  backHomeBtnText: {
+    fontFamily: Typography.displayBold,
+    fontSize: 11.5,
+    color: '#FFC700',
+    fontWeight: '900',
+    letterSpacing: 0.5,
+  },
 });

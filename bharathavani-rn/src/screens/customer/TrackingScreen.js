@@ -5,32 +5,51 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  StatusBar, Alert, Image, Dimensions
+  StatusBar, Alert, Image, Dimensions, Linking
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Typography, Spacing, Shadows, Radius } from '../../theme';
+import { supabase } from '../../services/supabase';
+import { useAuth } from '../../hooks/useAuth';
 
-export default function TrackingScreen({ navigation }) {
+export default function TrackingScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
-  
-  const [etaMin, setEtaMin] = useState(7);
-  const [etaSec, setEtaSec] = useState(56);
+  const { user } = useAuth();
+  const [activeJob, setActiveJob] = useState(route?.params?.job || null);
 
-  // Tick timer downwards for high visual fidelity
   useEffect(() => {
-    const interval = setInterval(() => {
-      setEtaSec(prev => {
-        if (prev === 0) {
-          setEtaMin(m => (m > 0 ? m - 1 : 7));
-          return 59;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
+    if (!user?.uid) return;
+    let mounted = true;
+    const loadActiveJob = async () => {
+      try {
+        const { data } = await supabase
+          .from('services')
+          .select('*')
+          .eq('customer_id', user.uid)
+          .in('status', ['requested', 'accepted', 'in_progress', 'en_route'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (mounted && data) setActiveJob(data);
+      } catch (e) {}
+    };
+    loadActiveJob();
 
-  const formatSec = (s) => (s < 10 ? `0${s}` : s);
+    const sub = supabase
+      .channel(`customer-tracking-${user.uid}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'services',
+        filter: `customer_id=eq.${user.uid}`,
+      }, () => loadActiveJob())
+      .subscribe();
+
+    return () => {
+      mounted = false;
+      supabase.removeChannel(sub);
+    };
+  }, [user?.uid]);
 
   // Generate repeating dots for background
   const renderDotGrid = () => {
@@ -108,75 +127,99 @@ export default function TrackingScreen({ navigation }) {
 
       {/* Bottom Floating Details Card */}
       <View style={[styles.card, styles.floatingCard]}>
-        
-        {/* Estimated Arrival / Live Info */}
-        <View style={styles.arrivalRow}>
-          <View style={styles.timeLeftContainer}>
-            <Text style={styles.arrivalLabel}>ESTIMATED ARRIVAL</Text>
-            <Text style={styles.arrivalVal}>
-              0{etaMin}:{formatSec(etaSec)} MIN
+        {activeJob ? (
+          <>
+            <View style={styles.arrivalRow}>
+              <View style={styles.timeLeftContainer}>
+                <Text style={styles.arrivalLabel}>JOB STATUS</Text>
+                <Text style={styles.arrivalVal}>
+                  {String(activeJob.status || 'requested').toUpperCase()}
+                </Text>
+              </View>
+
+              <View style={styles.liveStatusBadge}>
+                <View style={styles.liveStatusHeader}>
+                  <Text style={styles.redDot}>●</Text>
+                  <Text style={styles.liveText}>LIVE</Text>
+                </View>
+                <Text style={styles.liveRouteText}>
+                  {String(activeJob.service_type || 'Service Request').replace(/_/g, ' ').toUpperCase()}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.driverBox}>
+              <View style={styles.driverPhotoContainer}>
+                <Image source={require('../../assets/logo.jpg')} style={styles.driverPhoto} />
+                <View style={styles.driverVerifiedBadge}>
+                  <Text style={{ fontSize: 8, color: '#FFFFFF' }}>✓</Text>
+                </View>
+              </View>
+
+              <View style={{ flex: 1 }}>
+                <Text style={styles.driverName}>
+                  {activeJob.partner_name || (activeJob.partner_id ? 'Assigned Partner' : 'Finding nearest partner…')}
+                </Text>
+                <Text style={styles.driverTitle}>
+                  ID: {String(activeJob.id || '').slice(0, 8).toUpperCase()}
+                </Text>
+              </View>
+
+              <View style={styles.driverActions}>
+                {activeJob.partner_phone ? (
+                  <TouchableOpacity
+                    style={styles.actionCallBtn}
+                    onPress={() => Linking.openURL(`tel:${activeJob.partner_phone}`)}
+                  >
+                    <Text style={{ fontSize: 16, color: '#FFFFFF' }}>📞</Text>
+                  </TouchableOpacity>
+                ) : null}
+                {activeJob.latitude && activeJob.longitude ? (
+                  <TouchableOpacity
+                    style={styles.actionMsgBtn}
+                    onPress={() => Linking.openURL(`https://maps.google.com/?q=${activeJob.latitude},${activeJob.longitude}`)}
+                  >
+                    <Text style={{ fontSize: 16, color: '#000000' }}>📍</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+
+            <View style={styles.bottomMetaRow}>
+              <View style={styles.metaCard}>
+                <Text style={styles.metaLabel}>SERVICE TYPE</Text>
+                <View style={styles.metaBadge}>
+                  <Text style={styles.metaBadgeText}>
+                    {String(activeJob.service_type || 'SERVICE').toUpperCase()}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.metaCard}>
+                <Text style={styles.metaLabel}>COORDINATES</Text>
+                <Text style={styles.metaValue}>
+                  {activeJob.latitude && activeJob.longitude
+                    ? `${Number(activeJob.latitude).toFixed(4)}, ${Number(activeJob.longitude).toFixed(4)}`
+                    : 'Pending'}
+                </Text>
+              </View>
+            </View>
+          </>
+        ) : (
+          <View style={{ alignItems: 'center', paddingVertical: 14 }}>
+            <Text style={{ fontSize: 32, marginBottom: 8 }}>📍</Text>
+            <Text style={[styles.driverName, { textAlign: 'center' }]}>No Active Service Request</Text>
+            <Text style={[styles.driverTitle, { textAlign: 'center', marginTop: 4, marginBottom: 14 }]}>
+              Book a real registered partner from Services to track your request live.
             </Text>
-          </View>
-          
-          <View style={styles.liveStatusBadge}>
-            <View style={styles.liveStatusHeader}>
-              <Text style={styles.redDot}>●</Text>
-              <Text style={styles.liveText}>LIVE</Text>
-            </View>
-            <Text style={styles.liveRouteText}>En route: Mechanic Ravi Kumar</Text>
-          </View>
-        </View>
-
-        {/* Driver Detail Box */}
-        <View style={styles.driverBox}>
-          <View style={styles.driverPhotoContainer}>
-            <Image 
-              source={require('../../assets/logo.jpg')} // Using brand logo as visual portrait placeholder
-              style={styles.driverPhoto}
-            />
-            <View style={styles.driverVerifiedBadge}>
-              <Text style={{ fontSize: 8, color: '#FFFFFF' }}>✓</Text>
-            </View>
-          </View>
-          
-          <View style={{ flex: 1 }}>
-            <Text style={styles.driverName}>Ravi Kumar</Text>
-            <Text style={styles.driverTitle}>Transport Partner • 4.98 Exp</Text>
-            <Text style={styles.driverStars}>★ ★ ★ ★ ★</Text>
-          </View>
-
-          <View style={styles.driverActions}>
-            <TouchableOpacity 
-              style={styles.actionCallBtn} 
-              onPress={() => Linking.openURL('tel:919999999999')}
+            <TouchableOpacity
+              style={{ backgroundColor: '#000000', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
+              onPress={() => navigation.navigate('Services')}
             >
-              <Text style={{ fontSize: 16, color: '#FFFFFF' }}>📞</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={styles.actionMsgBtn} 
-              onPress={() => Alert.alert('Chat', 'Opening secure chat stream with dispatcher...')}
-            >
-              <Text style={{ fontSize: 16, color: '#000000' }}>💬</Text>
+              <Text style={{ color: '#FFC700', fontWeight: '900', fontSize: 12 }}>BROWSE SERVICES ➔</Text>
             </TouchableOpacity>
           </View>
-        </View>
-
-        {/* Bottom Details (Service & Vehicle Plate) */}
-        <View style={styles.bottomMetaRow}>
-          <View style={styles.metaCard}>
-            <Text style={styles.metaLabel}>SERVICE TYPE</Text>
-            <View style={styles.metaBadge}>
-              <Text style={styles.metaBadgeText}>RAVI KUMAR</Text>
-            </View>
-          </View>
-
-          <View style={styles.metaCard}>
-            <Text style={styles.metaLabel}>VEHICLE</Text>
-            <Text style={styles.metaValue}>KA-01-MH-5562</Text>
-          </View>
-        </View>
-
+        )}
       </View>
     </View>
   );

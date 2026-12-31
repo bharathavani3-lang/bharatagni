@@ -33,13 +33,13 @@ export default function SupportScreen({ navigation }) {
       Alert.alert('Missing Info', 'Please enter both the title and details of the issue.');
       return;
     }
-    setIsSubmittingIssue(true);
-    setTimeout(() => {
-      setIsSubmittingIssue(false);
-      setIssueTitle('');
-      setIssueDetails('');
-      Alert.alert('Issue Filed', 'Your issue report has been registered. Support ticket #BA-' + Math.floor(Math.random() * 9000 + 1000) + ' created.');
-    }, 1200);
+    const subject = encodeURIComponent(`[BharatAgni Issue] ${issueTitle.trim()}`);
+    const body = encodeURIComponent(issueDetails.trim());
+    Linking.openURL(`mailto:support@bharatagni.in?subject=${subject}&body=${body}`).catch(() => {
+      Alert.alert('Email Unavailable', 'Please email your issue directly to support@bharatagni.in.');
+    });
+    setIssueTitle('');
+    setIssueDetails('');
   };
 
   const handleSendFeedback = () => {
@@ -47,12 +47,12 @@ export default function SupportScreen({ navigation }) {
       Alert.alert('Missing Info', 'Please write some feedback before submitting.');
       return;
     }
-    setIsSubmittingFeedback(true);
-    setTimeout(() => {
-      setIsSubmittingFeedback(false);
-      setFeedbackText('');
-      Alert.alert('Thank You', 'Thank you for your valuable feedback and suggestions!');
-    }, 1000);
+    const subject = encodeURIComponent(`[BharatAgni Feedback] Rating: ${feedbackRating}/5`);
+    const body = encodeURIComponent(feedbackText.trim());
+    Linking.openURL(`mailto:support@bharatagni.in?subject=${subject}&body=${body}`).catch(() => {
+      Alert.alert('Email Unavailable', 'Please email your feedback directly to support@bharatagni.in.');
+    });
+    setFeedbackText('');
   };
 
   const handleSendChatMessage = () => {
@@ -87,68 +87,31 @@ export default function SupportScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* Live Chat Simulator */}
-        <View style={styles.card}>
-          <Text style={styles.cardHeaderTitle}>💬 Live Chat Support</Text>
-          {!isChatActive ? (
-            <TouchableOpacity style={styles.chatStartBtn} onPress={() => setIsChatActive(true)}>
-              <Text style={styles.chatStartBtnText}>Start Live Chat</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.chatBox}>
-              <View style={styles.chatHeader}>
-                <Text style={styles.chatHeaderTitle}>Support Agent Online</Text>
-                <TouchableOpacity onPress={() => setIsChatActive(false)}>
-                  <Text style={styles.chatCloseText}>Close</Text>
-                </TouchableOpacity>
-              </View>
-              <ScrollView style={styles.chatMessagesScroll} contentContainerStyle={{ gap: 8, padding: 8 }}>
-                {chatMessages.map((msg, i) => (
-                  <View key={i} style={[styles.chatBubble, msg.role === 'user' ? styles.chatUserBubble : styles.chatSupportBubble]}>
-                    <Text style={[styles.chatBubbleText, msg.role === 'user' && { color: '#FFF' }]}>{msg.text}</Text>
-                  </View>
-                ))}
-              </ScrollView>
-              <View style={styles.chatInputRow}>
-                <TextInput
-                  style={styles.chatInputText}
-                  placeholder="Type a message..."
-                  value={chatInput}
-                  onChangeText={setChatInput}
-                />
-                <TouchableOpacity style={styles.chatSendBtn} onPress={handleSendChatMessage}>
-                  <Text style={styles.chatSendBtnText}>Send</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
-        </View>
-
         {/* Support Channels */}
         <View style={styles.card}>
           <Text style={styles.cardHeaderTitle}>Support Channels</Text>
-          
+
           <TouchableOpacity style={styles.channelRow} onPress={() => Linking.openURL('mailto:support@bharatagni.in')}>
             <Text style={styles.channelIcon}>✉️</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.channelLabel}>Email Ticket Support</Text>
-              <Text style={styles.channelSub}>support@bharatagni.in · Typical response in 2 hours</Text>
+              <Text style={styles.channelLabel}>Email Support</Text>
+              <Text style={styles.channelSub}>support@bharatagni.in</Text>
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.channelRow} onPress={() => Linking.openURL('tel:+918005550199')}>
+          <TouchableOpacity style={styles.channelRow} onPress={() => Linking.openURL('tel:112')}>
             <Text style={styles.channelIcon}>📞</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.channelLabel}>24/7 Telephone Helpline</Text>
-              <Text style={styles.channelSub}>+91 800 555 0199 · Toll-free emergency hotline</Text>
+              <Text style={styles.channelLabel}>National Emergency Helpline</Text>
+              <Text style={styles.channelSub}>112 · 24/7 Toll-free emergency dispatch</Text>
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.channelRow} onPress={() => Linking.openURL('https://wa.me/918005550199')}>
-            <Text style={styles.channelIcon}>💬</Text>
+          <TouchableOpacity style={[styles.channelRow, { borderBottomWidth: 0 }]} onPress={() => Linking.openURL('tel:108')}>
+            <Text style={styles.channelIcon}>🚑</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.channelLabel}>WhatsApp Support</Text>
-              <Text style={styles.channelSub}>+91 800 555 0199 · Instant messaging support</Text>
+              <Text style={styles.channelLabel}>Ambulance Service</Text>
+              <Text style={styles.channelSub}>108 · 24/7 Toll-free medical helpline</Text>
             </View>
           </TouchableOpacity>
         </View>

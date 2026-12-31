@@ -1,49 +1,72 @@
 // ─────────────────────────────────────────────
 //  BharatAgni – Payment Service (Razorpay)
+//  Matches backend endpoints:
+//    POST /api/create-order
+//    POST /api/verify-payment
+//  NOTE: Only the public RAZORPAY_KEY_ID is used here.
+//  RAZORPAY_KEY_SECRET must stay strictly on the backend server.
 // ─────────────────────────────────────────────
 
 import RazorpayCheckout from 'react-native-razorpay';
 import { supabase } from './supabase';
 
+const RAZORPAY_KEY_ID = 'rzp_test_UF8D00N990e6Ut'; // Public Test Key ID (replace with rzp_live_... key for production)
+// Android emulator reaches localhost:5000 via 10.0.2.2:5000.
+// For physical devices or production, point this to your deployed backend URL.
+const API_BASE = typeof __DEV__ !== 'undefined' && __DEV__
+  ? 'http://10.0.2.2:5000'
+  : 'https://api.bharatagni.in';
 
-const RAZORPAY_KEY = 'rzp_live_XXXXXXXXXXXXXXXX'; // Replace with your live key
-const API_BASE     = 'https://api.bharatagni.in'; // Your Node.js backend URL
-const COMMISSION   = 0.12; // 12% platform fee
+const COMMISSION = 0.12; // 12% platform fee
 
 // ── Step 1: Create order via backend ─────────
 
-export async function createOrder(amountINR, bookingId, customerPhone) {
-  const res = await fetch(`${API_BASE}/payments/create-order`, {
+export async function createOrder(amountINR, bookingId, customerPhone = '') {
+  const amountPaise = Math.round(Number(amountINR) * 100);
+  if (!Number.isFinite(amountPaise) || amountPaise < 100) {
+    throw new Error('Invalid amount. Minimum payment is ₹1 (100 paise).');
+  }
+
+  const res = await fetch(`${API_BASE}/api/create-order`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      amount:   Math.round(amountINR * 100), // paise
+      amount: amountPaise,
       currency: 'INR',
-      receipt:  bookingId,
-      notes:    { bookingId, customerPhone, app: 'BharatAgni' },
+      receipt: bookingId ? String(bookingId).slice(0, 40) : `ba_${Date.now()}`,
+      notes: { bookingId: bookingId || '', customerPhone, app: 'BharatAgni' },
     }),
   });
-  if (!res.ok) throw new Error('Could not create payment order');
-  return res.json();
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Could not create payment order');
+  }
+  return data; // { order_id, amount, currency, receipt }
 }
 
 // ── Step 2: Open Razorpay checkout ───────────
 
-export async function openCheckout({ order, customerName, customerPhone, customerEmail = '' }) {
+export async function openCheckout({ order, customerName = '', customerPhone = '', customerEmail = '' }) {
+  const orderId = order?.order_id || order?.id;
+  if (!orderId) {
+    throw new Error('Missing order_id from payment backend.');
+  }
+
   const options = {
-    description:  'BharatAgni Service Payment',
-    image:        'https://bharatagni.in/logo.png',
-    currency:     'INR',
-    key:          RAZORPAY_KEY,
-    amount:       order.amount,
-    order_id:     order.id,
-    name:         'BharatAgni',
+    description: 'BharatAgni Service Payment',
+    image: 'https://bharatagni.in/logo.png',
+    currency: order.currency || 'INR',
+    key: RAZORPAY_KEY_ID,
+    amount: String(order.amount),
+    order_id: orderId,
+    name: 'BharatAgni',
     prefill: {
-      name:    customerName,
-      email:   customerEmail,
+      name: customerName,
+      email: customerEmail,
       contact: customerPhone,
     },
-    theme:  { color: '#FF6000' },
+    theme: { color: '#FFC700' },
     method: { upi: true, card: true, netbanking: true, wallet: true },
   };
 
@@ -54,70 +77,122 @@ export async function openCheckout({ order, customerName, customerPhone, custome
 // ── Step 3: Verify payment signature ─────────
 
 export async function verifyPayment(paymentId, orderId, signature) {
-  const res = await fetch(`${API_BASE}/payments/verify`, {
+  if (!paymentId || !orderId || !signature) {
+    throw new Error('Missing Razorpay payment verification fields.');
+  }
+
+  const res = await fetch(`${API_BASE}/api/verify-payment`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      razorpayPaymentId: paymentId,
-      razorpayOrderId:   orderId,
-      razorpaySignature: signature,
+      razorpay_payment_id: paymentId,
+      razorpay_order_id: orderId,
+      razorpay_signature: signature,
     }),
   });
-  if (!res.ok) throw new Error('Payment verification failed');
-  return res.json();
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.verified) {
+    throw new Error(data?.error || 'Payment verification failed');
+  }
+  return data; // { verified: true, order_id, payment_id }
 }
 
-// ── Step 4: Record payment in Firestore ───────
+// ── Step 4: Record verified payment in Supabase ──
 
-export async function recordPayment({ bookingId, bookingDocId, customerId, partnerId, amountINR, paymentId, orderId, method }) {
-  const net = Math.round(amountINR * (1 - COMMISSION));
+export async function recordPayment({
+  bookingId,
+  bookingDocId,
+  customerId,
+  partnerId,
+  amountINR,
+  paymentId,
+  orderId,
+  method = 'razorpay',
+}) {
+  const net = Math.round(Number(amountINR) * (1 - COMMISSION));
 
   // Save payment record
-  await supabase.from('payments').insert({
+  const { error: payErr } = await supabase.from('payments').insert({
     booking_id: bookingId,
     booking_doc_id: bookingDocId,
     customer_id: customerId,
     partner_id: partnerId,
-    amount: amountINR,
+    amount: Number(amountINR),
     currency: 'INR',
     razorpay_payment_id: paymentId,
     razorpay_order_id: orderId,
     method,
-    status: 'captured',
+    status: 'paid',
     paid_at: new Date().toISOString(),
   });
+  if (payErr) throw payErr;
 
-  // Mark booking as paid
-  await supabase.from('bookings').update({
-    payment_status: 'paid',
-    payment_id: paymentId,
-    paid_at: new Date().toISOString(),
-  }).eq('id', bookingDocId);
+  // Mark service request as paid if booking/service ID provided
+  if (bookingDocId) {
+    await supabase
+      .from('services')
+      .update({
+        status: 'paid',
+      })
+      .eq('id', bookingDocId);
+  }
 
-  // Credit partner earnings (increment via raw update)
-  const { data: user } = await supabase.from('users').select('earnings').eq('id', partnerId).single();
-  const earnings = user?.earnings || { total: 0, today: 0, week: 0, month: 0 };
-  await supabase.from('users').update({
-    earnings: {
-      total: (earnings.total || 0) + net,
-      today: (earnings.today || 0) + net,
-      week:  (earnings.week  || 0) + net,
-      month: (earnings.month || 0) + net,
-    },
-  }).eq('id', partnerId);
+  // Credit partner earnings safely
+  if (partnerId) {
+    const { data: userRow } = await supabase
+      .from('users')
+      .select('earnings')
+      .eq('id', partnerId)
+      .maybeSingle();
+
+    const earnings =
+      userRow?.earnings && typeof userRow.earnings === 'object'
+        ? userRow.earnings
+        : { total: 0, today: 0, week: 0, month: 0 };
+
+    await supabase
+      .from('users')
+      .update({
+        earnings: {
+          total: (Number(earnings.total) || 0) + net,
+          today: (Number(earnings.today) || 0) + net,
+          week: (Number(earnings.week) || 0) + net,
+          month: (Number(earnings.month) || 0) + net,
+        },
+      })
+      .eq('id', partnerId);
+  }
 }
 
 // ── Full payment flow (convenience) ──────────
 
-export async function processPayment({ bookingDocId, bookingId, amountINR, customerName, customerPhone, customerId, partnerId }) {
+export async function processPayment({
+  bookingDocId,
+  bookingId,
+  amountINR,
+  customerName,
+  customerPhone,
+  customerEmail = '',
+  customerId,
+  partnerId,
+}) {
   const order = await createOrder(amountINR, bookingId, customerPhone);
-  const payment = await openCheckout({ order, customerName, customerPhone });
-  await verifyPayment(payment.razorpay_payment_id, payment.razorpay_order_id, payment.razorpay_signature);
+  const payment = await openCheckout({ order, customerName, customerPhone, customerEmail });
+  await verifyPayment(
+    payment.razorpay_payment_id,
+    payment.razorpay_order_id,
+    payment.razorpay_signature
+  );
   await recordPayment({
-    bookingDocId, bookingId, customerId, partnerId,
-    amountINR, method: 'razorpay',
+    bookingDocId,
+    bookingId,
+    customerId,
+    partnerId,
+    amountINR,
+    method: 'razorpay',
     paymentId: payment.razorpay_payment_id,
-    orderId:   payment.razorpay_order_id,
+    orderId: payment.razorpay_order_id,
   });
   return payment;
 }

@@ -7,8 +7,17 @@ import { Text, View, StyleSheet, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Typography } from '../theme';
 import { useAuth } from '../hooks/useAuth';
+import { requestLocationPermission, getCurrentLocation } from '../services/location';
+import {
+  checkRegionRestriction,
+  getLastCachedRegion,
+  flushOfflineQueue,
+  checkIsOnline,
+} from '../services/regionAndOffline';
+import StateRestrictedView from '../components/StateRestrictedView';
 
 import { SplashScreen, LoginScreen, OTPVerificationScreen, ResetPasswordScreen } from '../screens/auth/AuthScreens';
 import HomeScreen                         from '../screens/customer/HomeScreen';
@@ -22,8 +31,6 @@ import FoodScreen                         from '../screens/customer/FoodScreen';
 import StayScreen                         from '../screens/customer/StayScreen';
 import BookingConfirmScreen               from '../screens/customer/BookingConfirmScreen';
 import DirectoryScreen                    from '../screens/customer/DirectoryScreen';
-import CrimeReportScreen                  from '../screens/customer/CrimeReportScreen';
-import PoliceComplaintScreen              from '../screens/customer/PoliceComplaintScreen';
 import AboutUsScreen                      from '../screens/customer/AboutUsScreen';
 import SupportScreen                      from '../screens/customer/SupportScreen';
 import ServicesMenuScreen                 from '../screens/customer/ServicesMenuScreen';
@@ -37,12 +44,9 @@ import PartnerEarningsScreen              from '../screens/partner/EarningsScree
 import PartnerRegistrationScreen          from '../screens/partner/PartnerRegistrationScreen';
 import PartnerProfileScreen               from '../screens/partner/PartnerProfileScreen';
 
-import PoliceRegistrationScreen           from '../screens/police/PoliceRegistrationScreen';
-import PoliceDashboard                    from '../screens/police/PoliceDashboard';
-import ActiveInvestigationScreen          from '../screens/police/ActiveInvestigationScreen';
-
 import HistoryScreen                      from '../screens/HistoryScreen';
 import KYCScreen                          from '../screens/KYCScreen';
+import LegalScreen                        from '../screens/LegalScreen';
 
 
 // Placeholder screens
@@ -61,6 +65,8 @@ const Tab   = createBottomTabNavigator();
 
 // ── Customer Tabs ─────────────────────────────
 function CustomerTabs() {
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 6);
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -70,9 +76,9 @@ function CustomerTabs() {
         tabBarStyle: {
           borderTopWidth: 2,
           borderTopColor: '#000000',
-          height: 68,
+          height: 62 + bottomPad,
           backgroundColor: '#FFF9D4',
-          paddingBottom: 6,
+          paddingBottom: bottomPad,
           paddingTop: 6,
         },
         tabBarLabelStyle: {
@@ -133,6 +139,8 @@ function CustomerTabs() {
 
 // ── Partner Tabs ──────────────────────────────
 function PartnerTabs() {
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 6);
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -142,7 +150,9 @@ function PartnerTabs() {
         tabBarStyle: {
           borderTopWidth: 2,
           borderTopColor: 'rgba(0,165,80,0.1)',
-          paddingBottom: 4, height: 62,
+          paddingBottom: bottomPad,
+          paddingTop: 4,
+          height: 58 + bottomPad,
           backgroundColor: Colors.white,
         },
         tabBarLabelStyle: { fontFamily: Typography.bodyBold, fontSize: 9.5, marginBottom: 2 },
@@ -160,67 +170,55 @@ function PartnerTabs() {
   );
 }
 
-// ── Police Tabs ──────────────────────────────
-function PoliceTabs() {
-  return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarActiveTintColor: '#000000',
-        tabBarInactiveTintColor: '#000000',
-        tabBarStyle: {
-          borderTopWidth: 2,
-          borderTopColor: '#000000',
-          height: 68,
-          backgroundColor: '#FFF9D4',
-          paddingBottom: 6,
-          paddingTop: 6,
-        },
-        tabBarLabelStyle: {
-          fontFamily: Platform.OS === 'ios' ? 'Courier New' : 'monospace',
-          fontSize: 10,
-          fontWeight: '900',
-          marginTop: 4,
-        },
-      })}
-    >
-      <Tab.Screen 
-        name="PoliceDashboard" 
-        component={PoliceDashboard} 
-        options={{
-          tabBarLabel: 'Dashboard',
-          tabBarIcon: ({ focused }) => (
-            <View style={[styles.tabIconWrapper, focused && styles.tabIconActive]}>
-              <Text style={[styles.tabIconText, focused && styles.tabIconTextActive]}>🏠</Text>
-            </View>
-          )
-        }}
-      />
-      <Tab.Screen 
-        name="PoliceProfile" 
-        component={PartnerProfileScreen}
-        options={{
-          tabBarLabel: 'Profile',
-          tabBarIcon: ({ focused }) => (
-            <View style={[styles.tabIconWrapper, focused && styles.tabIconActive]}>
-              <Text style={[styles.tabIconText, focused && styles.tabIconTextActive]}>👤</Text>
-            </View>
-          )
-        }}
-      />
-    </Tab.Navigator>
-  );
-}
-
 // ── Root Navigator ────────────────────────────
 export default function AppNavigator() {
   const { user, loading } = useAuth();
+  const [regionBlocked, setRegionBlocked] = React.useState(false);
+  const [checkingRegion, setCheckingRegion] = React.useState(false);
+
+  const verifyRegion = React.useCallback(async () => {
+    setCheckingRegion(true);
+    try {
+      const ok = await requestLocationPermission();
+      if (ok) {
+        const coords = await getCurrentLocation();
+        if (coords?.latitude != null && coords?.longitude != null) {
+          const res = await checkRegionRestriction(coords.latitude, coords.longitude);
+          setRegionBlocked(Boolean(res?.restricted));
+          return;
+        }
+      }
+      const cached = await getLastCachedRegion();
+      if (cached) setRegionBlocked(Boolean(cached.restricted));
+    } catch {
+      const cached = await getLastCachedRegion();
+      if (cached) setRegionBlocked(Boolean(cached.restricted));
+    } finally {
+      setCheckingRegion(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    getLastCachedRegion().then((cached) => {
+      if (cached) setRegionBlocked(Boolean(cached.restricted));
+    }).catch(() => {});
+    verifyRegion();
+    (async () => {
+      const online = await checkIsOnline();
+      if (online) await flushOfflineQueue(user?.uid || null);
+    })();
+  }, [verifyRegion, user?.uid]);
+
   if (loading) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FF6000', justifyContent: 'center', alignItems: 'center' }}>
-        <Text style={{ color: 'white', fontSize: 20, fontWeight: 'bold' }}>BharatAgni Loading...</Text>
+      <View style={{ flex: 1, backgroundColor: '#FFC700', justifyContent: 'center', alignItems: 'center' }}>
+        <Text style={{ color: '#000', fontSize: 18, fontWeight: '800' }}>Loading BharatAgni…</Text>
       </View>
     );
+  }
+
+  if (regionBlocked) {
+    return <StateRestrictedView onRetry={verifyRegion} checking={checkingRegion} />;
   }
 
   return (
@@ -232,6 +230,7 @@ export default function AppNavigator() {
             <Stack.Screen name="Login"   component={LoginScreen} />
             <Stack.Screen name="OTPVerification" component={OTPVerificationScreen} />
             <Stack.Screen name="ResetPassword"   component={ResetPasswordScreen} />
+            <Stack.Screen name="Legal"           component={LegalScreen} />
           </>
         ) : user.role === 'partner' ? (
           <>
@@ -242,17 +241,7 @@ export default function AppNavigator() {
                 <Stack.Screen name="PartnerTabs" component={PartnerTabs} />
                 <Stack.Screen name="ActiveJob"   component={PartnerActiveJobScreen} />
                 <Stack.Screen name="KYC"         component={KYCScreen} />
-              </>
-            )}
-          </>
-        ) : user.role === 'police' ? (
-          <>
-            {!user.isRegistered ? (
-              <Stack.Screen name="PoliceRegistration" component={PoliceRegistrationScreen} />
-            ) : (
-              <>
-                <Stack.Screen name="PoliceTabs" component={PoliceTabs} />
-                <Stack.Screen name="ActiveInvestigation" component={ActiveInvestigationScreen} />
+                <Stack.Screen name="Legal"       component={LegalScreen} />
               </>
             )}
           </>
@@ -268,8 +257,6 @@ export default function AppNavigator() {
             <Stack.Screen name="KYC"          component={KYCScreen} />
             <Stack.Screen name="BookingConfirm" component={BookingConfirmScreen} />
             <Stack.Screen name="Directory"    component={DirectoryScreen} />
-            <Stack.Screen name="CrimeReport"  component={CrimeReportScreen} />
-            <Stack.Screen name="PoliceComplaint" component={PoliceComplaintScreen} />
             <Stack.Screen name="Profile"      component={CustomerProfileScreen} />
             <Stack.Screen name="AboutUs"      component={AboutUsScreen} />
             <Stack.Screen name="Support"      component={SupportScreen} />
@@ -277,6 +264,8 @@ export default function AppNavigator() {
             <Stack.Screen name="EmergencyDashboard" component={EmergencyDashboardScreen} />
             <Stack.Screen name="DigitalID"         component={DigitalIDScreen} />
             <Stack.Screen name="AccidentInsurance" component={AccidentInsuranceScreen} />
+            <Stack.Screen name="PartnerRegistration" component={PartnerRegistrationScreen} />
+            <Stack.Screen name="Legal"               component={LegalScreen} />
           </>
         )}
       </Stack.Navigator>

@@ -1,46 +1,56 @@
 // ─────────────────────────────────────────────
-//  BharatAgni – Agni AI Service (Local Offline)
+//  BharatAgni – Agni AI Guidance Service
 // ─────────────────────────────────────────────
 
-const MOCK_ANSWERS = {
-  'overheating': '🙏 Namaste ji! If your car is overheating:\n1. Pull over safely to the shoulder.\n2. Turn off the engine immediately.\n3. DO NOT open the radiator cap while hot.\n4. Wait 20 mins for it to cool.\n5. Check coolant levels.\n\nWould you like me to book a nearby mechanic for you?',
-  'fuel': 'Nearby fuel stations are available every 15-20km on this highway. I can see a Petrol/CNG pump about 4.5km ahead of you. Stay on the left lane to exit safely.',
-  'first aid': '🚨 IMPORTANT: If there is a medical emergency, please press the RED SOS button now.\n\nFirst Aid Steps:\n1. Ensure the scene is safe.\n2. Do not move the victim unless there is danger of fire.\n3. Apply pressure to any bleeding wounds.\n4. Keep the victim warm and calm.\n\nHelp is being dispatched if you press SOS.',
-  'route': 'You are currently on the NH-44. The road ahead to Hyderabad is clear with a 12-minute delay at the next toll plaza.',
-  'food': 'There is a highly rated Dhaba "Shiva International" about 2km ahead. They have clean washrooms and authentic highway food.',
-  'battery': 'If your battery is dead:\n1. Check if lights were left on.\n2. Try jump-starting if you have cables.\n3. Check terminal connections for corrosion.\n\nI can book a "FuelGo" partner to come jump-start your vehicle.',
-  'tyre': 'Flat Tyre Help:\n1. Pull far onto the shoulder.\n2. Use hazard lights and hazard triangle (30m behind).\n3. Use the jack on solid ground.\n4. Replace with spare.\n\nNeed a mechanic? I can dispatch one to your location.',
+const SAFETY_GUIDES = {
+  overheating:
+    '1. Pull over safely to the highway shoulder and turn on hazard lights.\n2. Switch off the engine immediately.\n3. Do NOT open the radiator cap while hot.\n4. Wait at least 20 minutes for it to cool before checking coolant.\n5. Use the Garage & Tow section to request a registered nearby mechanic.',
+  fuel:
+    'Open Fuel & EV from your Home screen to browse registered fuel stations or EV hubs near your live GPS location.',
+  'first aid':
+    '🚨 For any medical emergency, tap SOS or dial 108 / 112 immediately.\n1. Ensure the scene is safe from traffic.\n2. Do not move an injured person unless in immediate danger.\n3. Apply firm pressure with a clean cloth to active bleeding.\n4. Keep the person warm and calm until help arrives.',
+  food:
+    'Open Restaurants from your Home screen to find registered highway eateries near your live GPS coordinates.',
+  battery:
+    '1. Switch off lights, AC, and accessories.\n2. Inspect battery terminals for loose or corroded clamps.\n3. If you have jumper cables, connect carefully to a donor vehicle.\n4. Or request a registered mechanic from Garage & Tow.',
+  tyre:
+    '1. Pull completely off the road onto flat solid ground.\n2. Turn on hazard lights and place a warning triangle behind your vehicle.\n3. Engage the handbrake and chock the opposite wheel.\n4. Replace with your spare tyre, or book a registered mechanic in Garage & Tow.',
 };
 
-export async function askAgni(query, history = [], locationContext = {}) {
-  // Simulate backend processing delay
-  await new Promise(r => setTimeout(r, 1500));
-
-  const msg = query.toLowerCase();
-  let response = "🙏 Namaste ji! I am Agni, your BharatAgni highway companion. I have scanned your local perimeter. ";
+export async function askAgni(query) {
+  const msg = String(query || '').toLowerCase();
 
   if (msg.includes('help') || msg.includes('accident') || msg.includes('sos')) {
-    response += "Emergency vector caught. Please press the RED visual SOS beacon immediately to alert highway patrol.";
-  } else if (msg.includes('tire') || msg.includes('tyre') || msg.includes('mechanic') || msg.includes('overheat')) {
-    response += "Mechanical troubleshooting logged. I recommend booking the nearby 'Garage Mechanic' module from your dashboard.";
-  } else if (msg.includes('food') || msg.includes('hungry') || msg.includes('dhaba')) {
-    response += "Fueling & Food nodes identified. Check the 'Food / Refreshments' section for the nearest certified Highway Dhaba.";
-  } else {
-    response += "Your transit lanes look operational. Continue tracking updates safely via the dashboard map UI.";
+    return '🚨 If this is an emergency, dial 112 (Unified Emergency) or 108 (Ambulance) immediately, or press the red SOS button on your Home screen to share your live GPS coordinates.';
   }
-
-  return response;
+  if (msg.includes('overheat') || msg.includes('coolant') || msg.includes('engine')) {
+    return SAFETY_GUIDES.overheating;
+  }
+  if (msg.includes('first aid') || msg.includes('bleed') || msg.includes('injur')) {
+    return SAFETY_GUIDES['first aid'];
+  }
+  if (msg.includes('battery') || msg.includes('jump')) {
+    return SAFETY_GUIDES.battery;
+  }
+  if (msg.includes('tyre') || msg.includes('tire') || msg.includes('puncture')) {
+    return SAFETY_GUIDES.tyre;
+  }
+  if (msg.includes('fuel') || msg.includes('petrol') || msg.includes('diesel') || msg.includes('ev')) {
+    return SAFETY_GUIDES.fuel;
+  }
+  if (msg.includes('food') || msg.includes('restaurant') || msg.includes('dhaba') || msg.includes('hungry')) {
+    return SAFETY_GUIDES.food;
+  }
+  return 'I can share roadside safety steps for overheating, flat tyres, dead batteries, and first aid, or point you to live registered partners in BharatAgni. For urgent emergencies, dial 112.';
 }
 
-
 export const QUICK_PROMPTS = [
-  { label: '🔧 Car overheating',    text: 'My car is overheating on the highway. What should I do?' },
-  { label: '⛽ Nearest fuel',       text: 'Where is the nearest petrol station on this highway?' },
-  { label: '🏥 First aid',          text: 'First aid instructions for road accident injuries?' },
-  { label: '🛣️ Route to Hyderabad', text: 'Best route to Hyderabad from my current location?' },
-  { label: '🍛 Food nearby',        text: 'Any good dhabas or restaurants nearby on the highway?' },
-  { label: '🔋 Battery dead',       text: 'My car battery is completely dead. What are my options?' },
-  { label: '🔴 Flat tyre',          text: 'I have a flat tyre on the highway. Step by step help?' },
+  { label: '🔧 Car overheating', text: 'My car is overheating on the highway. What should I do?' },
+  { label: '⛽ Nearest fuel',    text: 'Where is the nearest petrol station?' },
+  { label: '🏥 First aid',       text: 'First aid instructions for road accident injuries?' },
+  { label: '🍛 Food nearby',     text: 'How do I find registered restaurants nearby?' },
+  { label: '🔋 Battery dead',    text: 'My car battery is completely dead. What are my options?' },
+  { label: '🔴 Flat tyre',       text: 'I have a flat tyre on the highway. Step by step help?' },
 ];
 
 

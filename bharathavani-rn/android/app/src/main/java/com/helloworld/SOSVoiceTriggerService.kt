@@ -3,6 +3,7 @@ package com.helloworld
 import android.app.*
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.media.MediaRecorder
 import android.os.*
 import android.speech.RecognitionListener
@@ -50,7 +51,21 @@ class SOSVoiceTriggerService : Service(), RecognitionListener {
 
         createNotificationChannel()
         val notification = createNotification()
-        startForeground(NOTIFICATION_ID, notification)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "startForeground failed", e)
+            stopSelf()
+            return
+        }
 
         initializeSpeechRecognizer()
         startListening()
@@ -197,13 +212,25 @@ class SOSVoiceTriggerService : Service(), RecognitionListener {
     private fun triggerEmergencyAlert() {
         Log.d(TAG, "SOS VOICE TRIGGER ACTIVATED!!!")
         
-        // Vibrate to signal detection
-        val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(100, 200, 100, 200, 100, 400), -1))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(longArrayOf(100, 200, 100, 200, 100, 400), -1)
+        // Vibrate safely across Android 6–16
+        try {
+            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                vm?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+            if (vibrator != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(100, 200, 100, 200, 100, 400), -1))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(longArrayOf(100, 200, 100, 200, 100, 400), -1)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Vibration error", e)
         }
 
         // Trigger notification
@@ -310,10 +337,8 @@ class SOSVoiceTriggerService : Service(), RecognitionListener {
             }
         } catch (e: SecurityException) {
             Log.e(TAG, "Location permission missing", e)
-            postSOSToSupabase(17.3850, 78.4867) // default fallback Hyderabad
         } catch (e: Exception) {
             Log.e(TAG, "Location error", e)
-            postSOSToSupabase(17.3850, 78.4867)
         }
     }
 
@@ -338,13 +363,9 @@ class SOSVoiceTriggerService : Service(), RecognitionListener {
                     put("status", "requested")
                     put("latitude", lat)
                     put("longitude", lng)
-                    // Embed a mock/recorded voice note reference
-                    put("customer_id", "00000000-0000-0000-0000-000000000000") // anonymous background user
                     put("customer_profile", JSONObject().apply {
                         put("name", "Voice Trigger SOS")
-                        put("phone", "+919999999999")
                         put("triggered_by", "voice")
-                        put("audio_simulated", true)
                     })
                 }
 

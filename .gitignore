@@ -7,7 +7,11 @@ yarn-error.log
 android/app/build/
 android/.gradle/
 android/local.properties
+bharathavani-rn/android/app/build/
+bharathavani-rn/android/.gradle/
+bharathavani-rn/android/local.properties
 *.apk
+*.aab
 *.aar
 
 # iOS builds, Pods, and certificates

@@ -47,7 +47,7 @@ export default function DigitalIDScreen({ navigation }) {
             <View style={styles.cardHeader}>
               <Text style={styles.cardLogo}>✳ BHARATAGNI</Text>
               <View style={styles.statusBadge}>
-                <Text style={styles.statusText}>VERIFIED CITIZEN</Text>
+                <Text style={styles.statusText}>{String(user?.verificationStatus || 'Pending').toUpperCase()}</Text>
               </View>
             </View>
 
@@ -59,10 +59,10 @@ export default function DigitalIDScreen({ navigation }) {
               </View>
 
               <View style={styles.detailsContainer}>
-                <Text style={styles.cardName}>{user?.name || 'Prathapaneni Roopchandu Chowdary'}</Text>
-                <Text style={styles.cardMeta}>ID: BA-CUST-4491</Text>
-                <Text style={styles.cardMeta}>Blood Group: O+ (Verified)</Text>
-                <Text style={styles.cardMeta}>Phone: {user?.phone || '+91 80055 50199'}</Text>
+                <Text style={styles.cardName}>{user?.name || 'BharatAgni User'}</Text>
+                <Text style={styles.cardMeta}>ID: {user?.uid ? String(user.uid).slice(0, 12).toUpperCase() : '—'}</Text>
+                <Text style={styles.cardMeta}>Email: {user?.email || '—'}</Text>
+                <Text style={styles.cardMeta}>Phone: {user?.phone || 'Not Provided'}</Text>
               </View>
             </View>
 
@@ -70,9 +70,9 @@ export default function DigitalIDScreen({ navigation }) {
 
             <View style={styles.cardFooter}>
               <View style={styles.contactsBox}>
-                <Text style={styles.footerLabel}>EMERGENCY CONTACTS</Text>
-                <Text style={styles.footerValue}>• Rohan Verma (Kin): +91 98845 00210</Text>
-                <Text style={styles.footerValue}>• Dr. Anjali (Doc): +91 88934 11200</Text>
+                <Text style={styles.footerLabel}>VERIFICATION STATUS</Text>
+                <Text style={styles.footerValue}>• Status: {user?.verificationStatus || 'Pending'}</Text>
+                <Text style={styles.footerValue}>• Role: {String(user?.role || 'customer').toUpperCase()}</Text>
               </View>
 
               {/* Neomorphic QR code stub */}
@@ -120,10 +120,10 @@ export default function DigitalIDScreen({ navigation }) {
               </View>
 
               <View style={styles.detailsContainer}>
-                <Text style={styles.cardName}>NH-44 Apollo Trauma Care</Text>
-                <Text style={styles.cardMeta}>ID: BA-PART-8821</Text>
-                <Text style={styles.cardMeta}>Partner Type: Ambulance Provider</Text>
-                <Text style={styles.cardMeta}>Status: Active Availability</Text>
+                <Text style={styles.cardName}>{user?.businessName || user?.name || 'Not Registered as Partner'}</Text>
+                <Text style={styles.cardMeta}>ID: {user?.uid ? String(user.uid).slice(0, 12).toUpperCase() : '—'}</Text>
+                <Text style={styles.cardMeta}>Partner Type: {user?.partnerType ? String(user.partnerType).toUpperCase() : 'Not Assigned'}</Text>
+                <Text style={styles.cardMeta}>Status: {user?.isRegistered ? 'Registered Partner' : 'Incomplete'}</Text>
               </View>
             </View>
 
@@ -131,10 +131,9 @@ export default function DigitalIDScreen({ navigation }) {
 
             <View style={styles.cardFooter}>
               <View style={styles.contactsBox}>
-                <Text style={styles.footerLabel}>ORGANIZATION & RADIUS</Text>
-                <Text style={styles.footerValue}>• Apollo Hospitals Enterprise Ltd</Text>
-                <Text style={styles.footerValue}>• Service Coverage: 45 Km Radius</Text>
-                <Text style={styles.footerValue}>• License: MedReg-2026-9874</Text>
+                <Text style={styles.footerLabel}>PARTNER DETAILS</Text>
+                <Text style={styles.footerValue}>• Phone: {user?.phone || 'Not Provided'}</Text>
+                <Text style={styles.footerValue}>• Address: {user?.fullAddress || 'Not Provided'}</Text>
               </View>
 
               <View style={styles.qrContainer}>

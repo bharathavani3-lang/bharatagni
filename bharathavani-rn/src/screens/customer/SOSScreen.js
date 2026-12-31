@@ -37,17 +37,19 @@ export default function SOSScreen({ route, navigation }) {
           setActive(true);
         }
       } catch (e) {
-        setAddress('NH-44, KM-142, Nagpur Highway');
+        setAddress('GPS unavailable — enable location permission');
       }
     })();
   }, []);
 
   const handleSendSMS = () => {
+    const body = coords
+      ? `EMERGENCY SOS via BharatAgni! My live GPS location: https://maps.google.com/?q=${coords.latitude},${coords.longitude}`
+      : `EMERGENCY SOS via BharatAgni! Please call me immediately.`;
+    Linking.openURL(`sms:?body=${encodeURIComponent(body)}`).catch(() => {
+      Alert.alert('SMS App Unavailable', 'Please dial 112 directly for immediate emergency help.');
+    });
     setSmsSent(true);
-    Alert.alert(
-      '💬 Emergency SMS Sent',
-      `Urgent coordinates (${coords?.latitude?.toFixed(5) || '17.448'}, ${coords?.longitude?.toFixed(5) || '78.348'}) broadcasted to Kin (Rohan Verma) and Medical Guardian (Dr. Anjali Mehta).`
-    );
   };
 
   const handleCancelSOS = () => {
@@ -104,13 +106,13 @@ export default function SOSScreen({ route, navigation }) {
             <Text style={styles.criticalDot}>●</Text>
             <Text style={styles.priorityTitle}>CRITICAL PRIORITY</Text>
           </View>
-          <Text style={styles.priorityHeading}>Alert Nearest Police</Text>
+          <Text style={styles.priorityHeading}>Emergency SOS Dispatch</Text>
           <Text style={styles.priorityDesc}>
-            Immediate tactical response required at current coordinates. 14 units identified in range.
+            Broadcast your live GPS coordinates or dial India's unified emergency helpline 112 immediately.
           </Text>
 
-          <TouchableOpacity style={styles.sosTriggerBtn} onPress={() => Alert.alert('SOS Triggered', 'Dispatch details updated.')}>
-            <Text style={styles.sosTriggerBtnText}>SOS INITIATE SOS</Text>
+          <TouchableOpacity style={styles.sosTriggerBtn} onPress={() => Linking.openURL('tel:112')}>
+            <Text style={styles.sosTriggerBtnText}>📞 DIAL 112 EMERGENCY</Text>
           </TouchableOpacity>
 
           {/* Stylized dark-grid street map stub */}
@@ -148,55 +150,47 @@ export default function SOSScreen({ route, navigation }) {
             {/* User coordinate label overlay */}
             <View style={styles.mapCoordOverlay}>
               <Text style={styles.mapCoordText}>
-                LAT: {coords?.latitude?.toFixed(4) || '17.4481'} LON: {coords?.longitude?.toFixed(4) || '78.3482'}
+                {coords
+                  ? `LAT: ${coords.latitude.toFixed(4)} LON: ${coords.longitude.toFixed(4)}`
+                  : 'ACQUIRING GPS...'}
               </Text>
             </View>
           </View>
         </View>
 
-        {/* Responder Units */}
+        {/* Direct National Emergency Helplines */}
         <View style={styles.respondersContainer}>
-          {/* Apollo Mobile Unit */}
-          <View style={styles.responderCard}>
+          <TouchableOpacity style={styles.responderCard} onPress={() => Linking.openURL('tel:108')}>
             <View style={styles.responderHeader}>
               <View style={styles.responderIconBox}>
-                <Text style={{ fontSize: 16 }}>💼</Text>
+                <Text style={{ fontSize: 16 }}>🚑</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.responderTitle}>Apollo Mobile Unit</Text>
-                <Text style={styles.responderSubtitle}>ADVANCED LIFE SUPPORT</Text>
+                <Text style={styles.responderTitle}>National Ambulance Service</Text>
+                <Text style={styles.responderSubtitle}>24/7 MEDICAL EMERGENCY</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={styles.responderDistance}>0.8 KM</Text>
-                <Text style={styles.responderEta}>ETA 2 MIN</Text>
+                <Text style={styles.responderDistance}>108</Text>
+                <Text style={styles.responderEta}>TAP TO CALL</Text>
               </View>
             </View>
-            {/* Distance Progress Bar */}
-            <View style={styles.progressContainer}>
-              <View style={[styles.progressBar, { width: '70%' }]} />
-            </View>
-          </View>
+          </TouchableOpacity>
 
-          {/* Patrol Unit Alpha */}
-          <View style={styles.responderCard}>
+          <TouchableOpacity style={styles.responderCard} onPress={() => Linking.openURL('tel:1033')}>
             <View style={styles.responderHeader}>
               <View style={styles.responderIconBox}>
-                <Text style={{ fontSize: 16 }}>🛡️</Text>
+                <Text style={{ fontSize: 16 }}>🛣️</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.responderTitle}>Patrol Unit Alpha</Text>
-                <Text style={styles.responderSubtitle}>TACTICAL INTERVENTION</Text>
+                <Text style={styles.responderTitle}>NHAI Highway Helpline</Text>
+                <Text style={styles.responderSubtitle}>HIGHWAY ASSISTANCE 24/7</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={styles.responderDistance}>1.2 KM</Text>
-                <Text style={styles.responderEta}>ETA 5 MIN</Text>
+                <Text style={styles.responderDistance}>1033</Text>
+                <Text style={styles.responderEta}>TAP TO CALL</Text>
               </View>
             </View>
-            {/* Distance Progress Bar */}
-            <View style={styles.progressContainer}>
-              <View style={[styles.progressBar, { width: '45%' }]} />
-            </View>
-          </View>
+          </TouchableOpacity>
         </View>
 
         {/* Send Emergency SMS Button */}
@@ -206,7 +200,7 @@ export default function SOSScreen({ route, navigation }) {
           activeOpacity={0.85}
         >
           <Text style={styles.smsBtnText}>
-            {smsSent ? 'Emergency SMS Transmitted' : 'Send Emergency SMS'}
+            {smsSent ? 'Emergency SMS App Opened' : 'Send Emergency SMS with GPS'}
           </Text>
           <Text style={styles.smsBtnIcon}>➔</Text>
         </TouchableOpacity>
@@ -218,38 +212,34 @@ export default function SOSScreen({ route, navigation }) {
             <Text style={{ fontSize: 16 }}>👥</Text>
           </View>
 
-          <View style={styles.contactItem}>
-            <View style={styles.contactIconCircle}>
-              <Text style={{ fontSize: 14 }}>👤</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.contactName}>Rohan Verma</Text>
-              <Text style={styles.contactRelation}>Primary Kin</Text>
-            </View>
-            <View style={styles.notifiedBadge}>
-              <Text style={styles.notifiedText}>NOTIFIED</Text>
-            </View>
-          </View>
+          {user?.emergencyContact ? (
+            <TouchableOpacity
+              style={styles.contactItem}
+              onPress={() => Linking.openURL(`tel:${user.emergencyContact}`)}
+            >
+              <View style={styles.contactIconCircle}>
+                <Text style={{ fontSize: 14 }}>👤</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.contactName}>{user.emergencyContactName || 'Emergency Contact'}</Text>
+                <Text style={styles.contactRelation}>{user.emergencyContact}</Text>
+              </View>
+              <View style={styles.notifiedBadge}>
+                <Text style={styles.notifiedText}>CALL</Text>
+              </View>
+            </TouchableOpacity>
+          ) : (
+            <Text style={{ fontFamily: Typography.body, fontSize: 12, color: '#555555', marginBottom: 12 }}>
+              No personal emergency contacts saved yet. Add your own contacts in your Profile settings.
+            </Text>
+          )}
 
-          <View style={styles.contactItem}>
-            <View style={styles.contactIconCircle}>
-              <Text style={{ fontSize: 14 }}>👤</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.contactName}>Dr. Anjali Mehta</Text>
-              <Text style={styles.contactRelation}>Medical Guardian</Text>
-            </View>
-            <View style={styles.notifiedBadge}>
-              <Text style={styles.notifiedText}>NOTIFIED</Text>
-            </View>
-          </View>
-
-          {/* Add New Contact Button */}
+          {/* Navigate to Profile Button */}
           <TouchableOpacity 
             style={styles.addContactBtn}
-            onPress={() => Alert.alert('Add Contact', 'Adding emergency contact feature simulated.')}
+            onPress={() => navigation.navigate('Profile')}
           >
-            <Text style={styles.addContactText}>+ ADD NEW CONTACT</Text>
+            <Text style={styles.addContactText}>MANAGE IN PROFILE ➔</Text>
           </TouchableOpacity>
         </View>
 

@@ -21,7 +21,9 @@ react {
     //   The list of variants to that are debuggable. For those we're going to
     //   skip the bundling of the JS bundle and the assets. By default is just 'debug'.
     //   If you add flavors like lite, prod, etc. you'll have to list your debuggableVariants.
-    debuggableVariants = []
+    // Using pre-bundled Hermes bytecode in src/main/assets/index.android.bundle
+    // and drawable assets in src/main/res/ to avoid Windows Metro NodeWatcher hang.
+    debuggableVariants = ["release"]
 
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
@@ -79,8 +81,8 @@ android {
         applicationId "in.bharathavani.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.0.1"
     }
     signingConfigs {
         debug {

@@ -22,13 +22,15 @@ export default function PartnerDashboard({ navigation }) {
   // States
   const [isOnline, setIsOnline] = useState(true);
   const [requests, setRequests] = useState([]);
+  const [allJobs, setAllJobs] = useState([]);
+  const [totalRevenue, setTotalRevenue] = useState(0);
+  const [pendingRevenue, setPendingRevenue] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
-  
-  // Simulation States
+
+  // Incoming Request Alert State
   const [activeRequest, setActiveRequest] = useState(null);
   const [countdown, setCountdown] = useState(30);
-  const [showSimPanel, setShowSimPanel] = useState(true);
-  
+
   const timerRef = useRef(null);
 
   // Check if offline toggle is allowed
@@ -108,19 +110,21 @@ export default function PartnerDashboard({ navigation }) {
         filter: 'status=eq.requested',
       }, (payload) => {
         fetchRequests();
-        // Trigger simulated overlay alert for new bookings if online
+        // Trigger real overlay alert for new incoming bookings if online
         if (isOnline || !showOfflineToggle) {
           const newJob = payload.new;
           const details = getProfile(newJob);
           setActiveRequest({
             id: newJob.id,
-            customer_name: details.name || 'BharatAgni Citizen',
-            customer_phone: details.phone || '+91 99999 88888',
-            service_type: newJob.service_type || 'Rescue Assist',
-            distance: 3.5,
-            location_address: 'National Highway Marker',
+            customer_name: details.name || 'Customer',
+            customer_phone: details.phone || '',
+            service_type: newJob.service_type || 'Service Request',
+            distance: null,
+            location_address: newJob.latitude && newJob.longitude
+              ? `${Number(newJob.latitude).toFixed(4)}, ${Number(newJob.longitude).toFixed(4)}`
+              : 'Coordinates pending',
             latitude: newJob.latitude,
-            longitude: newJob.longitude
+            longitude: newJob.longitude,
           });
         }
       })
@@ -130,15 +134,40 @@ export default function PartnerDashboard({ navigation }) {
   }, [user?.uid, isOnline]);
 
   async function fetchRequests() {
+    if (!user?.uid) return;
+    setRefreshing(true);
     try {
-      const { data } = await supabase
-        .from('services')
-        .select('*')
-        .eq('status', 'requested')
-        .order('created_at', { ascending: false });
-      setRequests(data || []);
+      const [{ data: pendingData }, { data: partnerJobs }, { data: paymentsData }] = await Promise.all([
+        supabase
+          .from('services')
+          .select('*')
+          .eq('status', 'requested')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('services')
+          .select('*')
+          .eq('partner_id', user.uid)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('payments')
+          .select('amount, status')
+          .eq('partner_id', user.uid),
+      ]);
+      setRequests(pendingData || []);
+      setAllJobs(partnerJobs || []);
+      const pays = paymentsData || [];
+      setTotalRevenue(
+        pays.filter(p => String(p.status || '').toLowerCase() === 'completed' || String(p.status || '').toLowerCase() === 'paid')
+          .reduce((s, p) => s + Number(p.amount || 0), 0)
+      );
+      setPendingRevenue(
+        pays.filter(p => String(p.status || '').toLowerCase() === 'pending')
+          .reduce((s, p) => s + Number(p.amount || 0), 0)
+      );
     } catch (e) {
-      // offline silent catch
+      console.warn('Partner dashboard fetch failed:', e?.message);
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -156,53 +185,52 @@ export default function PartnerDashboard({ navigation }) {
     }
   };
 
-  const handleAcceptSimulated = () => {
-    const jobData = {
-      id: activeRequest.id,
-      status: 'accepted',
-      customer_name: activeRequest.customer_name,
-      customer_phone: activeRequest.customer_phone,
-      service_type: activeRequest.service_type,
-      latitude: activeRequest.latitude,
-      longitude: activeRequest.longitude
-    };
+  const handleAcceptRequest = async () => {
+    if (!activeRequest) return;
+    try {
+      const { error } = await supabase
+        .from('services')
+        .update({ status: 'accepted', partner_id: user.uid })
+        .eq('id', activeRequest.id);
+      if (error) throw error;
+      const jobData = {
+        id: activeRequest.id,
+        status: 'accepted',
+        customer_name: activeRequest.customer_name,
+        customer_phone: activeRequest.customer_phone,
+        service_type: activeRequest.service_type,
+        latitude: activeRequest.latitude,
+        longitude: activeRequest.longitude,
+      };
+      setActiveRequest(null);
+      fetchRequests();
+      navigation.navigate('ActiveJob', { job: jobData });
+    } catch (e) {
+      Alert.alert('Accept Failed', e.message || 'Could not accept this request.');
+    }
+  };
+
+  const handleRejectRequest = () => {
     setActiveRequest(null);
-    navigation.navigate('ActiveJob', { job: jobData });
+    Alert.alert('Request Dismissed', 'This request has been dismissed from your screen.');
   };
 
-  const handleRejectSimulated = () => {
-    setActiveRequest(null);
-    Alert.alert("Request Rejected", "This dispatch offer has been removed from your operations dashboard.");
-  };
+  const completedJobsCount = allJobs.filter(j => j.status === 'completed').length;
+  const activeJobsList = allJobs.filter(j => ['accepted', 'in_progress', 'en_route'].includes(j.status));
+  const combinedLiveJobs = [
+    ...activeJobsList,
+    ...requests.slice(0, 10),
+  ];
 
-  const handleSimulateIncomingRequest = () => {
-    const serviceName = {
-      garage: 'Tire Puncture Repair',
-      hospital: 'Emergency ICU Request',
-      restaurant: 'Highway Food Delivery',
-      accommodation: 'AC Room Booking',
-      fuel: 'Emergency Fuel Delivery',
-      ev_charge: 'EV Flat Battery Assist',
-      mobile_fuel_ev: 'Emergency Fuel/EV Charging Assist',
-      ambulance: 'Emergency Ambulance',
-      pharmacy: 'First Aid Medicines',
-      towing: 'Flatbed Towing',
-      mobile_toilets: 'Public Mobile Restroom'
-    }[partnerCat] || 'Highway Emergency Rescue';
-
-    const simulatedRequest = {
-      id: 'sim-' + Date.now(),
-      customer_name: 'Ravi Kumar',
-      customer_phone: '+919876543210',
-      service_type: serviceName,
-      distance: 2.3,
-      location_address: 'NH44 Highway, Exit Marker 42-A',
-      latitude: 17.2514,
-      longitude: 78.4325
-    };
-
-    setActiveRequest(simulatedRequest);
-  };
+  // Real service type breakdown from partner jobs + open requests
+  const allRelevantJobs = [...allJobs, ...requests];
+  const typeCounts = {};
+  allRelevantJobs.forEach(j => {
+    const k = String(j.service_type || 'other').replace(/_/g, ' ').toUpperCase();
+    typeCounts[k] = (typeCounts[k] || 0) + 1;
+  });
+  const distributionEntries = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const distributionTotal = allRelevantJobs.length || 1;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -261,37 +289,40 @@ export default function PartnerDashboard({ navigation }) {
         <View style={styles.btnRow}>
           <TouchableOpacity 
             style={styles.exportBtn}
-            onPress={() => Alert.alert('Report Export', 'Generating metrics spreadsheet to device storage...')}
+            onPress={() => Alert.alert(
+              'Partner Summary',
+              `Open Requests: ${requests.length}\nAccepted / Active: ${activeJobsList.length}\nCompleted Jobs: ${completedJobsCount}\nTotal Revenue: ₹${totalRevenue.toLocaleString('en-IN')}`
+            )}
           >
-            <Text style={{ fontSize: 13, marginRight: 6 }}>📥</Text>
-            <Text style={styles.exportBtnText}>EXPORT REPORT</Text>
+            <Text style={{ fontSize: 13, marginRight: 6 }}>📊</Text>
+            <Text style={styles.exportBtnText}>VIEW SUMMARY</Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
             style={styles.newMissionBtn}
-            onPress={handleSimulateIncomingRequest}
+            onPress={fetchRequests}
           >
-            <View style={styles.plusCircle}><Text style={{ fontSize: 10, color: '#000000', fontWeight: 'bold' }}>+</Text></View>
-            <Text style={styles.newMissionText}>NEW MISSION</Text>
+            <View style={styles.plusCircle}><Text style={{ fontSize: 10, color: '#000000', fontWeight: 'bold' }}>↻</Text></View>
+            <Text style={styles.newMissionText}>REFRESH JOBS</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Stats Cards Section */}
+        {/* Stats Cards Section (Real Supabase Data) */}
         <View style={styles.statsContainer}>
           
-          {/* Card 1: Requests Received */}
+          {/* Card 1: Open Requests */}
           <View style={styles.darkCard}>
             <View style={styles.cardHeaderRow}>
               <View style={styles.cardIconOutline}>
-                <Text style={{ fontSize: 14 }}>🚌</Text>
+                <Text style={{ fontSize: 14 }}>📩</Text>
               </View>
-              <Text style={styles.growthText}>📈 +12%</Text>
+              <Text style={styles.growthText}>LIVE</Text>
             </View>
-            <Text style={styles.cardLabel}>REQUESTS RECEIVED</Text>
-            <Text style={styles.cardBigNumber}>1,284</Text>
+            <Text style={styles.cardLabel}>OPEN REQUESTS</Text>
+            <Text style={styles.cardBigNumber}>{requests.length}</Text>
             <View style={styles.cardFooterRow}>
-              <Text style={styles.cardFooterMuted}>Avg response: 4.2m</Text>
-              <Text style={styles.cardFooterAlert}>High Urgency</Text>
+              <Text style={styles.cardFooterMuted}>Assigned to you: {allJobs.length}</Text>
+              <Text style={styles.cardFooterAlert}>{isOnline ? 'Online' : 'Offline'}</Text>
             </View>
           </View>
 
@@ -301,13 +332,15 @@ export default function PartnerDashboard({ navigation }) {
               <View style={styles.cardIconOutline}>
                 <Text style={{ fontSize: 14 }}>🛡️</Text>
               </View>
-              <Text style={styles.growthText}>📈 +8.4%</Text>
+              <Text style={styles.growthText}>VERIFIED</Text>
             </View>
             <Text style={styles.cardLabel}>COMPLETED JOBS</Text>
-            <Text style={styles.cardBigNumber}>942</Text>
+            <Text style={styles.cardBigNumber}>{completedJobsCount}</Text>
             <View style={styles.cardFooterRow}>
-              <Text style={styles.cardFooterMuted}>Success Rate: 98.2%</Text>
-              <Text style={styles.cardFooterAlert}>Target: 95%</Text>
+              <Text style={styles.cardFooterMuted}>Active now: {activeJobsList.length}</Text>
+              <Text style={styles.cardFooterAlert}>
+                {allJobs.length > 0 ? `${Math.round((completedJobsCount / allJobs.length) * 100)}% Done` : 'No Jobs Yet'}
+              </Text>
             </View>
           </View>
 
@@ -317,167 +350,114 @@ export default function PartnerDashboard({ navigation }) {
               <View style={styles.cardIconOutline}>
                 <Text style={{ fontSize: 14 }}>💳</Text>
               </View>
-              <Text style={styles.growthText}>📈 +24.1%</Text>
+              <Text style={styles.growthText}>PAYMENTS</Text>
             </View>
             <Text style={styles.cardLabel}>TOTAL REVENUE</Text>
-            <Text style={styles.cardBigNumber}>₹1,42,800</Text>
+            <Text style={styles.cardBigNumber}>₹{totalRevenue.toLocaleString('en-IN')}</Text>
             <View style={styles.cardFooterRow}>
-              <Text style={styles.cardFooterMuted}>Pending: ₹12,400</Text>
-              <Text style={styles.cardFooterAlert}>Payout in 2d</Text>
+              <Text style={styles.cardFooterMuted}>Pending: ₹{pendingRevenue.toLocaleString('en-IN')}</Text>
+              <Text style={styles.cardFooterAlert}>Supabase Live</Text>
             </View>
           </View>
 
         </View>
 
-        {/* Revenue Trends Chart Card */}
-        <View style={styles.darkCard}>
-          <View style={styles.chartHeaderRow}>
-            <Text style={styles.chartTitle}>Revenue Trends</Text>
-            <View style={styles.dropdownBadge}>
-              <Text style={styles.dropdownText}>Last 7 Days  ▼</Text>
-            </View>
-          </View>
-          
-          {/* Revenue Chart Visual stub */}
-          <View style={styles.revenueStubChart}>
-            <View style={[styles.revBar, { height: 35 }]} />
-            <View style={[styles.revBar, { height: 50 }]} />
-            <View style={[styles.revBar, { height: 20 }]} />
-            <View style={[styles.revBar, { height: 65 }]} />
-            <View style={[styles.revBar, { height: 80 }]} />
-            <View style={[styles.revBar, { height: 95 }]} />
-            <View style={[styles.revBar, { height: 75 }]} />
-          </View>
-
-          <View style={styles.chartLabelsRow}>
-            <Text style={styles.chartLabelText}>MON</Text>
-            <Text style={styles.chartLabelText}>TUE</Text>
-            <Text style={styles.chartLabelText}>WED</Text>
-            <Text style={styles.chartLabelText}>THU</Text>
-            <Text style={styles.chartLabelText}>FRI</Text>
-            <Text style={styles.chartLabelText}>SAT</Text>
-            <Text style={styles.chartLabelText}>SUN</Text>
-          </View>
-        </View>
-
-        {/* Service Distribution Progress Card */}
+        {/* Service Distribution Card (Real Data) */}
         <View style={styles.darkCard}>
           <Text style={styles.chartTitle}>Service Distribution</Text>
-          
-          <View style={styles.progressRow}>
-            <View style={styles.progressLabelRow}>
-              <Text style={styles.progressLabel}>Fire & Emergency</Text>
-              <Text style={styles.progressPct}>42%</Text>
-            </View>
-            <View style={styles.progressBg}><View style={[styles.progressFill, { width: '42%' }]} /></View>
-          </View>
-
-          <View style={styles.progressRow}>
-            <View style={styles.progressLabelRow}>
-              <Text style={styles.progressLabel}>Medical Response</Text>
-              <Text style={styles.progressPct}>35%</Text>
-            </View>
-            <View style={styles.progressBg}><View style={[styles.progressFill, { width: '35%' }]} /></View>
-          </View>
-
-          <View style={styles.progressRow}>
-            <View style={styles.progressLabelRow}>
-              <Text style={styles.progressLabel}>Hazardous Clean-up</Text>
-              <Text style={styles.progressPct}>18%</Text>
-            </View>
-            <View style={styles.progressBg}><View style={[styles.progressFill, { width: '18%' }]} /></View>
-          </View>
-
-          <View style={styles.progressRow}>
-            <View style={styles.progressLabelRow}>
-              <Text style={styles.progressLabel}>Search & Rescue</Text>
-              <Text style={styles.progressPct}>5%</Text>
-            </View>
-            <View style={styles.progressBg}><View style={[styles.progressFill, { width: '5%' }]} /></View>
-          </View>
-
-          {/* Golden Warning Notice Box */}
-          <View style={styles.distributionNotice}>
-            <Text style={styles.noticeIcon}>ℹ️</Text>
-            <Text style={styles.noticeText}>
-              Fire emergencies are up by 15% this month in your sector.
+          {distributionEntries.length === 0 ? (
+            <Text style={[styles.cardFooterMuted, { marginTop: 10 }]}>
+              No live requests or completed jobs recorded yet.
             </Text>
-          </View>
+          ) : (
+            distributionEntries.map(([label, count]) => {
+              const pct = Math.round((count / distributionTotal) * 100);
+              return (
+                <View key={label} style={[styles.progressRow, { marginTop: 10 }]}>
+                  <View style={styles.progressLabelRow}>
+                    <Text style={styles.progressLabel}>{label}</Text>
+                    <Text style={styles.progressPct}>{pct}% ({count})</Text>
+                  </View>
+                  <View style={styles.progressBg}>
+                    <View style={[styles.progressFill, { width: `${pct}%` }]} />
+                  </View>
+                </View>
+              );
+            })
+          )}
         </View>
 
-        {/* Live Operations Card */}
+        {/* Live Operations Card (Real Data) */}
         <View style={styles.darkCard}>
           <View style={styles.liveOperationsHeader}>
             <Text style={styles.chartTitle}>Live Operations</Text>
             <View style={styles.activeBadge}>
-              <Text style={styles.activeBadgeText}>3 ACTIVE</Text>
+              <Text style={styles.activeBadgeText}>{combinedLiveJobs.length} LIVE</Text>
             </View>
           </View>
 
-          {/* Table Headers */}
-          <View style={styles.tableHeaderRow}>
-            <Text style={[styles.tableHeaderLabel, { width: '30%' }]}>MISSION ID</Text>
-            <Text style={[styles.tableHeaderLabel, { width: '45%' }]}>TYPE</Text>
-            <Text style={[styles.tableHeaderLabel, { width: '25%', textAlign: 'right' }]}>STATUS</Text>
-          </View>
-
-          {/* Row 1 */}
-          <View style={styles.tableRow}>
-            <Text style={[styles.missionId, { width: '30%' }]}>BA-9821-X</Text>
-            <View style={styles.typeCol}>
-              <Text style={{ fontSize: 10, marginRight: 4 }}>🚒</Text>
-              <Text style={styles.missionType}>Fire Outbreak Sec-4</Text>
-            </View>
-            <View style={styles.statusCol}>
-              <View style={[styles.statusDot, { backgroundColor: '#FFC700' }]} />
-              <Text style={styles.statusText}>En-route</Text>
-            </View>
-          </View>
-
-          {/* Row 2 */}
-          <View style={styles.tableRow}>
-            <Text style={[styles.missionId, { width: '30%' }]}>BA-8812-Y</Text>
-            <View style={styles.typeCol}>
-              <Text style={{ fontSize: 10, marginRight: 4 }}>🏥</Text>
-              <Text style={styles.missionType}>Ambulance Request</Text>
-            </View>
-            <View style={styles.statusCol}>
-              <View style={[styles.statusDot, { backgroundColor: '#666666' }]} />
-              <Text style={styles.statusText}>On-site</Text>
-            </View>
-          </View>
-
-          {/* Row 3 */}
-          <View style={styles.tableRow}>
-            <Text style={[styles.missionId, { width: '30%' }]}>BA-9104-Z</Text>
-            <View style={styles.typeCol}>
-              <Text style={{ fontSize: 10, marginRight: 4 }}>⚠️</Text>
-              <Text style={styles.missionType}>Hazmat Inspection</Text>
-            </View>
-            <View style={styles.statusCol}>
-              <View style={[styles.statusDot, { backgroundColor: '#444444' }]} />
-              <Text style={styles.statusText}>Scheduled</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Dispatch Simulator Panel (hidden by default / toggleable) */}
-        {showSimPanel && (
-          <View style={styles.simulatorCard}>
-            <View style={styles.simHeader}>
-              <Text style={styles.simTitle}>⚡ Simulator Controls</Text>
-              <TouchableOpacity onPress={() => setShowSimPanel(false)}>
-                <Text style={{ fontSize: 15, color: '#000000', fontWeight: 'bold' }}>✕</Text>
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.simSub}>
-              Use this console to trigger simulated dispatches. This fires the 30-second priority assignment overlay and routes dispatches.
+          {combinedLiveJobs.length === 0 ? (
+            <Text style={[styles.cardFooterMuted, { paddingVertical: 14 }]}>
+              No open or active requests right now. Pull down to refresh.
             </Text>
-            <TouchableOpacity style={styles.simulateBtn} onPress={handleSimulateIncomingRequest}>
-              <Text style={styles.simulateBtnText}>Simulate Dispatch (2.3 KM)</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+          ) : (
+            <>
+              <View style={styles.tableHeaderRow}>
+                <Text style={[styles.tableHeaderLabel, { width: '28%' }]}>JOB ID</Text>
+                <Text style={[styles.tableHeaderLabel, { width: '44%' }]}>TYPE</Text>
+                <Text style={[styles.tableHeaderLabel, { width: '28%', textAlign: 'right' }]}>STATUS</Text>
+              </View>
+              {combinedLiveJobs.map(job => (
+                <TouchableOpacity
+                  key={job.id}
+                  style={styles.tableRow}
+                  onPress={() => {
+                    const details = getProfile(job);
+                    if (job.status === 'requested') {
+                      setActiveRequest({
+                        id: job.id,
+                        customer_name: details.name || 'Customer',
+                        customer_phone: details.phone || '',
+                        service_type: job.service_type || 'Service Request',
+                        distance: null,
+                        location_address: job.latitude && job.longitude
+                          ? `${Number(job.latitude).toFixed(4)}, ${Number(job.longitude).toFixed(4)}`
+                          : 'Coordinates pending',
+                        latitude: job.latitude,
+                        longitude: job.longitude,
+                      });
+                    } else {
+                      navigation.navigate('ActiveJob', {
+                        job: {
+                          id: job.id,
+                          status: job.status,
+                          customer_name: details.name || 'Customer',
+                          customer_phone: details.phone || '',
+                          service_type: job.service_type || 'Service Request',
+                          latitude: job.latitude,
+                          longitude: job.longitude,
+                        },
+                      });
+                    }
+                  }}
+                >
+                  <Text style={[styles.missionId, { width: '28%' }]} numberOfLines={1}>
+                    {String(job.id).slice(0, 8).toUpperCase()}
+                  </Text>
+                  <View style={[styles.typeCol, { width: '44%' }]}>
+                    <Text style={styles.missionType} numberOfLines={1}>
+                      {String(job.service_type || 'service').replace(/_/g, ' ')}
+                    </Text>
+                  </View>
+                  <View style={[styles.statusCol, { width: '28%' }]}>
+                    <View style={[styles.statusDot, { backgroundColor: job.status === 'requested' ? '#FFC700' : '#00E676' }]} />
+                    <Text style={styles.statusText}>{String(job.status || '').toUpperCase()}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </>
+          )}
+        </View>
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -509,56 +489,59 @@ export default function PartnerDashboard({ navigation }) {
                     <Text style={styles.gridValue}>{activeRequest.customer_name}</Text>
                   </View>
                   <View style={styles.gridBox}>
-                    <Text style={styles.gridLabel}>Distance</Text>
-                    <Text style={styles.gridValue}>{activeRequest.distance} KM</Text>
+                    <Text style={styles.gridLabel}>Phone</Text>
+                    <Text style={styles.gridValue}>{activeRequest.customer_phone || 'Not shared'}</Text>
                   </View>
                 </View>
 
-                <Text style={styles.modalLabel}>Location Address</Text>
+                <Text style={styles.modalLabel}>Location Coordinates</Text>
                 <Text style={styles.addressValue}>{activeRequest.location_address}</Text>
 
-                {/* Map Display showing route */}
-                <View style={styles.miniMapContainer}>
-                  <MapView
-                    style={styles.miniMap}
-                    initialRegion={{
-                      latitude: (activeRequest.latitude + 17.258) / 2 || 17.2514,
-                      longitude: (activeRequest.longitude + 78.44) / 2 || 78.4325,
-                      latitudeDelta: 0.04,
-                      longitudeDelta: 0.04,
-                    }}
-                  >
-                    <Marker coordinate={{ latitude: activeRequest.latitude, longitude: activeRequest.longitude }} title="Citizen" pinColor="red" />
-                    <Marker coordinate={{ latitude: 17.258, longitude: 78.44 }} title="You" pinColor="green" />
-                    
-                    <Polyline
-                      coordinates={[
-                        { latitude: 17.258, longitude: 78.44 },
-                        { latitude: activeRequest.latitude, longitude: activeRequest.longitude }
-                      ]}
-                      strokeColor="#FFC700"
-                      strokeWidth={3}
-                    />
-                  </MapView>
-                  <View style={styles.mapLabel}><Text style={styles.mapLabelText}>Visualizing Dispatch Route</Text></View>
-                </View>
+                {/* Map Display showing real customer coordinates */}
+                {activeRequest.latitude && activeRequest.longitude ? (
+                  <View style={styles.miniMapContainer}>
+                    <MapView
+                      style={styles.miniMap}
+                      initialRegion={{
+                        latitude: Number(activeRequest.latitude),
+                        longitude: Number(activeRequest.longitude),
+                        latitudeDelta: 0.04,
+                        longitudeDelta: 0.04,
+                      }}
+                    >
+                      <Marker
+                        coordinate={{
+                          latitude: Number(activeRequest.latitude),
+                          longitude: Number(activeRequest.longitude),
+                        }}
+                        title="Customer"
+                        pinColor="red"
+                      />
+                    </MapView>
+                    <View style={styles.mapLabel}><Text style={styles.mapLabelText}>Customer Live Coordinates</Text></View>
+                  </View>
+                ) : null}
 
                 {/* Contact and Navigation options */}
                 <View style={styles.optionRow}>
-                  <TouchableOpacity style={styles.optionBtn} onPress={() => Linking.openURL(`tel:${activeRequest.customer_phone}`)}>
-                    <Text style={styles.optionBtnText}>📞 Call Citizen</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.optionBtn} onPress={() => Linking.openURL(`https://maps.google.com/?q=${activeRequest.latitude},${activeRequest.longitude}`)}>
-                    <Text style={styles.optionBtnText}>📍 Navigation</Text>
-                  </TouchableOpacity>
+                  {activeRequest.customer_phone ? (
+                    <TouchableOpacity style={styles.optionBtn} onPress={() => Linking.openURL(`tel:${activeRequest.customer_phone}`)}>
+                      <Text style={styles.optionBtnText}>📞 Call Citizen</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {activeRequest.latitude && activeRequest.longitude ? (
+                    <TouchableOpacity style={styles.optionBtn} onPress={() => Linking.openURL(`https://maps.google.com/?q=${activeRequest.latitude},${activeRequest.longitude}`)}>
+                      <Text style={styles.optionBtnText}>📍 Navigation</Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
 
                 {/* Accept and Reject Actions */}
                 <View style={styles.actionRow}>
-                  <TouchableOpacity style={styles.rejectBtn} onPress={handleRejectSimulated}>
+                  <TouchableOpacity style={styles.rejectBtn} onPress={handleRejectRequest}>
                     <Text style={styles.actionBtnText}>Reject</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.confirmBtn} onPress={handleAcceptSimulated}>
+                  <TouchableOpacity style={styles.confirmBtn} onPress={handleAcceptRequest}>
                     <Text style={styles.actionBtnText}>Accept</Text>
                   </TouchableOpacity>
                 </View>
@@ -650,6 +633,9 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.xl,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
   },
   titleBlock: {
     marginTop: Spacing.md,
@@ -955,46 +941,6 @@ const styles = StyleSheet.create({
     fontFamily: Typography.displayBold,
     fontSize: 10,
     color: '#E0E0E0',
-  },
-  simulatorCard: {
-    backgroundColor: '#FFFBE0',
-    borderWidth: 1.5,
-    borderColor: '#000000',
-    borderStyle: 'dashed',
-    borderRadius: Radius.lg,
-    padding: Spacing.lg,
-    marginTop: Spacing.md,
-  },
-  simHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  simTitle: {
-    fontFamily: Typography.displayBold,
-    fontSize: 13,
-    color: '#000000',
-    fontWeight: '900',
-  },
-  simSub: {
-    fontFamily: Typography.body,
-    fontSize: 11,
-    color: '#333333',
-    lineHeight: 16,
-    marginBottom: Spacing.md,
-  },
-  simulateBtn: {
-    backgroundColor: '#000000',
-    paddingVertical: 12,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-  },
-  simulateBtnText: {
-    fontFamily: Typography.displayBold,
-    fontSize: 11.5,
-    color: '#FFFFFF',
-    fontWeight: 'bold',
   },
 
   // DISPATCH NOTIFICATION OVERLAY MODAL

@@ -1,12 +1,12 @@
 // ─────────────────────────────────────────────
-//  BharatAgni – Earnings Screen (Partner)
+//  BharatAgni – Earnings Screen (Real Supabase Payments Only)
 // ─────────────────────────────────────────────
 
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
-import { Colors, Typography, Spacing, Shadows } from '../../theme';
+import { Colors, Typography, Spacing, Shadows, Radius } from '../../theme';
 import { AppHeader } from '../../components';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../services/supabase';
@@ -14,46 +14,62 @@ import { supabase } from '../../services/supabase';
 export default function EarningsScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  
-  const [stats, setStats] = useState({ total: 18450, today: 2450, week: 11200 });
+
+  const [stats, setStats] = useState({ total: 0, today: 0, week: 0 });
   const [payouts, setPayouts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      try {
-        if (user) {
-          const { data } = await supabase
-            .from('payments')
-            .select('*')
-            .eq('partner_id', user.uid)
-            .order('paid_at', { ascending: false });
-          
-          if (data && data.length > 0) {
-            setPayouts(data);
-            const total = data.reduce((sum, item) => sum + (item.amount || 0), 0);
-            setStats({
-              total,
-              today: Math.round(total * 0.15),
-              week: Math.round(total * 0.6)
-            });
-          } else {
-            setPayouts(MOCK_PAYOUTS);
-          }
-        }
-      } catch (e) {
-        setPayouts(MOCK_PAYOUTS);
-      } finally {
-        setLoading(false);
+  const loadEarnings = async () => {
+    setLoading(true);
+    try {
+      if (!user?.uid) {
+        setPayouts([]);
+        setStats({ total: 0, today: 0, week: 0 });
+        return;
       }
-    })();
-  }, []);
+      const { data, error } = await supabase
+        .from('payments')
+        .select('*')
+        .eq('partner_id', user.uid)
+        .order('paid_at', { ascending: false });
+
+      if (error) throw error;
+
+      const rows = data || [];
+      setPayouts(rows);
+
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+      let total = 0;
+      let today = 0;
+      let week = 0;
+      for (const item of rows) {
+        const amt = Number(item.amount || 0);
+        const dt = item.paid_at ? new Date(item.paid_at) : null;
+        total += amt;
+        if (dt && dt >= startOfDay) today += amt;
+        if (dt && dt >= weekAgo) week += amt;
+      }
+      setStats({ total, today, week });
+    } catch (e) {
+      console.warn('[Earnings] Load failed:', e);
+      setPayouts([]);
+      setStats({ total: 0, today: 0, week: 0 });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadEarnings();
+  }, [user?.uid]);
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: Colors.offWhite }}>
       <AppHeader
-        title="💰 Partner Earnings"
+        title="Partner Earnings"
         onBack={() => navigation.goBack()}
         gradColors={Colors.gradGreen}
       />
@@ -62,14 +78,14 @@ export default function EarningsScreen({ navigation }) {
         <LinearGradient colors={Colors.gradGreen} style={styles.gradStats}>
           <Text style={styles.statsLabel}>TOTAL EARNINGS (NET)</Text>
           <Text style={styles.statsVal}>₹{stats.total.toLocaleString('en-IN')}</Text>
-          
+
           <View style={styles.row}>
             <View>
               <Text style={styles.subLabel}>TODAY</Text>
               <Text style={styles.subVal}>₹{stats.today.toLocaleString('en-IN')}</Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.subLabel}>THIS WEEK</Text>
+              <Text style={styles.subLabel}>LAST 7 DAYS</Text>
               <Text style={styles.subVal}>₹{stats.week.toLocaleString('en-IN')}</Text>
             </View>
           </View>
@@ -78,36 +94,39 @@ export default function EarningsScreen({ navigation }) {
 
       <Text style={styles.historyLabel}>Recent Job Payments</Text>
 
-      {loading ? (
-        <ActivityIndicator size="large" color={Colors.green} style={{ marginTop: 24 }} />
-      ) : (
-        <FlatList
-          data={payouts}
-          keyExtractor={(item) => item.id || item.txId}
-          renderItem={({ item }) => (
-            <View style={styles.payoutCard}>
-              <View>
-                <Text style={styles.payoutTitle}>{item.method?.toUpperCase() || 'Razorpay Transfer'}</Text>
-                <Text style={styles.payoutDate}>
-                  {item.paid_at ? new Date(item.paid_at).toLocaleDateString() : item.date}
-                </Text>
-              </View>
-              <Text style={styles.payoutAmount}>+ ₹{item.amount}</Text>
+      <FlatList
+        data={payouts}
+        keyExtractor={(item) => String(item.id)}
+        refreshing={loading}
+        onRefresh={loadEarnings}
+        renderItem={({ item }) => (
+          <View style={styles.payoutCard}>
+            <View>
+              <Text style={styles.payoutTitle}>{item.method?.toUpperCase() || 'ONLINE PAYMENT'}</Text>
+              <Text style={styles.payoutDate}>
+                {item.paid_at ? new Date(item.paid_at).toLocaleDateString('en-IN') : ''}
+              </Text>
             </View>
-          )}
-          contentContainerStyle={{ paddingHorizontal: Spacing.md }}
-        />
-      )}
+            <Text style={styles.payoutAmount}>+ ₹{Number(item.amount || 0).toLocaleString('en-IN')}</Text>
+          </View>
+        )}
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator size="large" color={Colors.green} style={{ marginTop: 24 }} />
+          ) : (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyTitle}>No payments yet</Text>
+              <Text style={styles.emptySub}>
+                Completed bookings and payouts will appear here automatically.
+              </Text>
+            </View>
+          )
+        }
+        contentContainerStyle={{ paddingHorizontal: Spacing.md, paddingBottom: 30, flexGrow: 1 }}
+      />
     </View>
   );
 }
-
-const MOCK_PAYOUTS = [
-  { txId: 'tx1', method: 'UPI Instant Payout', date: '18/05/2026', amount: 450 },
-  { txId: 'tx2', method: 'NetBanking Payout', date: '16/05/2026', amount: 1200 },
-  { txId: 'tx3', method: 'UPI Instant Payout', date: '15/05/2026', amount: 350 },
-  { txId: 'tx4', method: 'UPI Instant Payout', date: '12/05/2026', amount: 800 },
-];
 
 const styles = StyleSheet.create({
   statsCard: { margin: Spacing.md, borderRadius: 16, overflow: 'hidden', ...Shadows.green },
@@ -121,5 +140,8 @@ const styles = StyleSheet.create({
   payoutCard: { backgroundColor: Colors.white, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: Spacing.md, borderRadius: 12, marginBottom: 8, ...Shadows.card },
   payoutTitle: { fontFamily: Typography.bodyBold, fontSize: 13, color: Colors.dark },
   payoutDate: { fontFamily: Typography.body, fontSize: 10.5, color: Colors.muted, marginTop: 2 },
-  payoutAmount: { fontFamily: Typography.displayBold, fontSize: 14, color: Colors.green, fontWeight: '800' }
+  payoutAmount: { fontFamily: Typography.displayBold, fontSize: 14, color: Colors.green, fontWeight: '800' },
+  emptyCard: { marginTop: 12, backgroundColor: '#FFFBE0', borderWidth: 1.5, borderColor: '#000', borderRadius: Radius.lg, padding: Spacing.xl, alignItems: 'center', ...Shadows.card },
+  emptyTitle: { fontFamily: Typography.displayBold, fontSize: 14, fontWeight: '900', color: '#000' },
+  emptySub: { fontFamily: Typography.body, fontSize: 12, color: '#555', textAlign: 'center', marginTop: 6 },
 });

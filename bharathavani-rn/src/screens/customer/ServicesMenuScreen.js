@@ -3,30 +3,38 @@
 // ─────────────────────────────────────────────
 
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, StatusBar, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Typography, Shadows } from '../../theme';
 import { AppHeader } from '../../components';
 
+const GARAGE_ICON = require('../../assets/garage_icon.png');
+const RESTAURANT_ICON = require('../../assets/restaurant_icon.png');
+const HOTEL_ICON = require('../../assets/hotel_icon.png');
+const HOSPITAL_ICON = require('../../assets/hospital_icon.png');
+const FUEL_ICON = require('../../assets/fuel_icon.png');
+const PHARMACY_ICON = require('../../assets/pharmacy_icon.png');
+const SECURITY_ICON = require('../../assets/security_icon.png');
+const HELPLINE_ICON = require('../../assets/helpline_icon.png');
+
 const ALL_SERVICES = [
-  { id: 'sos', label: 'Emergency SOS', icon: '🚨', screen: 'EmergencyDashboard' },
-  { id: 'police', label: 'Police Assistance', icon: '👮', screen: 'PoliceComplaint' },
-  { id: 'ambulance', label: 'Ambulance Services', icon: '🚑', screen: 'Hospital' },
-  { id: 'fire', label: 'Fire & Rescue Services', icon: '🚒', screen: 'Directory' },
-  { id: 'mob_hosp', label: 'Mobile Hospital', icon: '🏥', screen: 'Hospital' },
-  { id: 'hospitals', label: 'Hospitals', icon: '🏢', screen: 'Hospital' },
-  { id: 'breakdown', label: 'Vehicle Breakdown Assistance', icon: '⚙️', screen: 'Garage' },
-  { id: 'towing', label: 'Towing Services', icon: '🛞', screen: 'Garage' },
-  { id: 'mechanic', label: 'Mechanics & Garages', icon: '🔧', screen: 'Garage' },
-  { id: 'fuel', label: 'Fuel Delivery', icon: '⛽', screen: 'Garage' },
-  { id: 'ev', label: 'EV Charging Stations', icon: '⚡', screen: 'Garage' },
-  { id: 'food', label: 'Restaurants & Food Courts', icon: '🍴', screen: 'Food' },
-  { id: 'stay', label: 'Accommodation & Rest Stops', icon: '🏨', screen: 'Stay' },
-  { id: 'pharmacy', label: 'Pharmacy', icon: '💊', screen: 'Hospital' },
-  { id: 'tyre', label: 'Tyre Repair', icon: '🛞', screen: 'Garage' },
-  { id: 'battery', label: 'Battery Jump Start', icon: '🔋', screen: 'Garage' },
-  { id: 'recovery', label: 'Vehicle Recovery', icon: '🚜', screen: 'Garage' },
-  { id: 'roadside', label: 'Roadside Assistance', icon: '🛣️', screen: 'Garage' },
+  { id: 'sos', label: 'Emergency SOS', icon: '🚨', iconImg: HELPLINE_ICON, screen: 'EmergencyDashboard' },
+  { id: 'ambulance', label: 'Ambulance Services', icon: '🚑', iconImg: HOSPITAL_ICON, screen: 'Hospital' },
+  { id: 'mob_hosp', label: 'Mobile Hospital', icon: '🏥', iconImg: HOSPITAL_ICON, screen: 'Hospital', comingSoon: true },
+  { id: 'hospitals', label: 'Hospitals', icon: '🏢', iconImg: HOSPITAL_ICON, screen: 'Hospital' },
+  { id: 'breakdown', label: 'Vehicle Breakdown Assistance', icon: '⚙️', iconImg: GARAGE_ICON, screen: 'Garage' },
+  { id: 'towing', label: 'Towing Services', icon: '🛞', iconImg: GARAGE_ICON, screen: 'Garage' },
+  { id: 'mechanic', label: 'Mechanics & Garages', icon: '🔧', iconImg: GARAGE_ICON, screen: 'Garage' },
+  { id: 'fuel', label: 'Fuel Delivery', icon: '⛽', iconImg: FUEL_ICON, screen: 'Garage' },
+  { id: 'ev', label: 'EV Charging Stations', icon: '⚡', iconImg: FUEL_ICON, screen: 'Garage' },
+  { id: 'food', label: 'Restaurants & Food Courts', icon: '🍴', iconImg: RESTAURANT_ICON, screen: 'Food' },
+  { id: 'stay', label: 'Accommodation & Rest Stops', icon: '🏨', iconImg: HOTEL_ICON, screen: 'Stay' },
+  { id: 'pharmacy', label: 'Pharmacy', icon: '💊', iconImg: PHARMACY_ICON, screen: 'Hospital' },
+  { id: 'safety', label: 'Safety Shield', icon: '🛡️', iconImg: SECURITY_ICON, screen: 'Directory' },
+  { id: 'tyre', label: 'Tyre Repair', icon: '🛞', iconImg: GARAGE_ICON, screen: 'Garage' },
+  { id: 'battery', label: 'Battery Jump Start', icon: '🔋', iconImg: GARAGE_ICON, screen: 'Garage' },
+  { id: 'recovery', label: 'Vehicle Recovery', icon: '🚜', iconImg: GARAGE_ICON, screen: 'Garage' },
+  { id: 'roadside', label: 'Roadside Assistance', icon: '🛣️', iconImg: GARAGE_ICON, screen: 'Garage' },
 ];
 
 export default function ServicesMenuScreen({ navigation }) {
@@ -77,8 +85,19 @@ export default function ServicesMenuScreen({ navigation }) {
             onPress={() => handleServicePress(item)}
             activeOpacity={0.7}
           >
-            <Text style={styles.icon}>{item.icon}</Text>
+            {item.iconImg ? (
+              <View style={{ width: 58, height: 58, borderRadius: 14, backgroundColor: '#FFFBE0', borderWidth: 1.5, borderColor: '#000000', overflow: 'hidden', marginBottom: 8, shadowColor: '#000000', shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3 }}>
+                <Image source={item.iconImg} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              </View>
+            ) : (
+              <Text style={styles.icon}>{item.icon}</Text>
+            )}
             <Text style={styles.label}>{item.label}</Text>
+            {item.comingSoon && (
+              <View style={{ backgroundColor: '#000000', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginTop: 6 }}>
+                <Text style={{ fontSize: 9, fontWeight: '900', color: '#FFC700', letterSpacing: 0.5 }}>COMING SOON</Text>
+              </View>
+            )}
           </TouchableOpacity>
         )}
         ListEmptyComponent={
