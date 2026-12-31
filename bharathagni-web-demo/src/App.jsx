@@ -1112,6 +1112,7 @@ function LandingPage({ onlineCount, onOpenAuth }) {
             <a href="./privacy.html" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: '600' }}>Privacy Policy</a>
             <a href="./terms.html" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: '600' }}>Terms &amp; Conditions</a>
             <a href="./delete-account.html" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: '600' }}>Delete Account</a>
+            <a href="mailto:bharathavani3@gmail.com" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: '600' }}>bharathavani3@gmail.com</a>
             <span style={{ color: 'var(--text-muted)' }}>© 2026 BharatAgni. All rights reserved.</span>
           </div>
         </div>
@@ -1864,7 +1865,7 @@ function ProfileWeb({ user, coords, address, locStatus, requestCount, onRequestL
               await onSignOut?.();
               window.location.href = './delete-account.html';
             } catch (e) {
-              window.alert(e?.message || 'Could not delete right now. Email contact@bharatagni.in.');
+              window.alert(e?.message || 'Could not delete right now. Email bharathavani3@gmail.com.');
             }
           }}
         >
