@@ -1,5 +1,5 @@
-const CACHE_NAME = 'bharatagni-offline-v1';
-const APP_SHELL = ['/', '/index.html'];
+const CACHE_NAME = 'bharatagni-offline-v2';
+const APP_SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -41,6 +41,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('/index.html')))
+      .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
   );
 });

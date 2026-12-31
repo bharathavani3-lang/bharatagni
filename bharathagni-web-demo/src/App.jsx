@@ -1109,9 +1109,9 @@ function LandingPage({ onlineCount, onOpenAuth }) {
         <div className="site-footer-inner" style={{ flexWrap: 'wrap', gap: '14px' }}>
           <img src={brandLogo} alt="BharatAgni" style={{ height: '32px', mixBlendMode: 'multiply' }} />
           <div style={{ display: 'flex', gap: '18px', fontSize: '13px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <a href="/privacy.html" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: '600' }}>Privacy Policy</a>
-            <a href="/terms.html" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: '600' }}>Terms &amp; Conditions</a>
-            <a href="/delete-account.html" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: '600' }}>Delete Account</a>
+            <a href="./privacy.html" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: '600' }}>Privacy Policy</a>
+            <a href="./terms.html" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: '600' }}>Terms &amp; Conditions</a>
+            <a href="./delete-account.html" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: '600' }}>Delete Account</a>
             <span style={{ color: 'var(--text-muted)' }}>© 2026 BharatAgni. All rights reserved.</span>
           </div>
         </div>
@@ -1261,9 +1261,9 @@ function AuthView({ initialMode = 'login', initialRole = 'customer', onBack, onA
 
           <p style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '12px', lineHeight: '1.5' }}>
             By continuing, you agree to our{' '}
-            <a href="/terms.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand-saffron)', fontWeight: '600', textDecoration: 'none' }}>Terms &amp; Conditions</a>
+            <a href="./terms.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand-saffron)', fontWeight: '600', textDecoration: 'none' }}>Terms &amp; Conditions</a>
             {' '}and{' '}
-            <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand-saffron)', fontWeight: '600', textDecoration: 'none' }}>Privacy Policy</a>.
+            <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand-saffron)', fontWeight: '600', textDecoration: 'none' }}>Privacy Policy</a>.
           </p>
         </form>
 
@@ -1845,9 +1845,9 @@ function ProfileWeb({ user, coords, address, locStatus, requestCount, onRequestL
 
       <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingTop: '12px', borderTop: '1px solid var(--border-subtle)', fontSize: '12.5px' }}>
         <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
-          <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', fontWeight: '600', textDecoration: 'none' }}>Privacy Policy</a>
-          <a href="/terms.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', fontWeight: '600', textDecoration: 'none' }}>Terms &amp; Conditions</a>
-          <a href="/delete-account.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', fontWeight: '600', textDecoration: 'none' }}>Data Deletion</a>
+          <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', fontWeight: '600', textDecoration: 'none' }}>Privacy Policy</a>
+          <a href="./terms.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', fontWeight: '600', textDecoration: 'none' }}>Terms &amp; Conditions</a>
+          <a href="./delete-account.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', fontWeight: '600', textDecoration: 'none' }}>Data Deletion</a>
         </div>
         <button
           type="button"
@@ -1862,7 +1862,7 @@ function ProfileWeb({ user, coords, address, locStatus, requestCount, onRequestL
               }
               Object.keys(localStorage).filter((k) => k.startsWith('ba_')).forEach((k) => localStorage.removeItem(k));
               await onSignOut?.();
-              window.location.href = '/delete-account.html';
+              window.location.href = './delete-account.html';
             } catch (e) {
               window.alert(e?.message || 'Could not delete right now. Email contact@bharatagni.in.');
             }
