@@ -69,10 +69,10 @@ export default function ProfileScreen({ navigation }) {
               await signOut();
               Alert.alert(
                 'Account Deleted',
-                'Your profile and device data have been removed. To confirm full auth-credential erasure, email contact@bharatagni.in from your registered address.'
+                'Your profile and device data have been removed. To confirm full auth-credential erasure, email bharathavani3@gmail.com from your registered address.'
               );
             } catch (e) {
-              Alert.alert('Delete Failed', e?.message || 'Could not complete deletion right now. Email contact@bharatagni.in.');
+              Alert.alert('Delete Failed', e?.message || 'Could not complete deletion right now. Email bharathavani3@gmail.com.');
             }
           },
         },

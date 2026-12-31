@@ -106,7 +106,7 @@ export default function AboutUsScreen({ navigation }) {
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Contact Information</Text>
-            <Text style={styles.metaValue}>contact@bharatagni.in</Text>
+            <Text style={styles.metaValue}>bharathavani3@gmail.com</Text>
           </View>
 
           <View style={styles.divider} />

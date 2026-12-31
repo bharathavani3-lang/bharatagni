@@ -35,8 +35,8 @@ export default function SupportScreen({ navigation }) {
     }
     const subject = encodeURIComponent(`[BharatAgni Issue] ${issueTitle.trim()}`);
     const body = encodeURIComponent(issueDetails.trim());
-    Linking.openURL(`mailto:support@bharatagni.in?subject=${subject}&body=${body}`).catch(() => {
-      Alert.alert('Email Unavailable', 'Please email your issue directly to support@bharatagni.in.');
+    Linking.openURL(`mailto:bharathavani3@gmail.com?subject=${subject}&body=${body}`).catch(() => {
+      Alert.alert('Email Unavailable', 'Please email your issue directly to bharathavani3@gmail.com.');
     });
     setIssueTitle('');
     setIssueDetails('');
@@ -49,8 +49,8 @@ export default function SupportScreen({ navigation }) {
     }
     const subject = encodeURIComponent(`[BharatAgni Feedback] Rating: ${feedbackRating}/5`);
     const body = encodeURIComponent(feedbackText.trim());
-    Linking.openURL(`mailto:support@bharatagni.in?subject=${subject}&body=${body}`).catch(() => {
-      Alert.alert('Email Unavailable', 'Please email your feedback directly to support@bharatagni.in.');
+    Linking.openURL(`mailto:bharathavani3@gmail.com?subject=${subject}&body=${body}`).catch(() => {
+      Alert.alert('Email Unavailable', 'Please email your feedback directly to bharathavani3@gmail.com.');
     });
     setFeedbackText('');
   };
@@ -91,11 +91,11 @@ export default function SupportScreen({ navigation }) {
         <View style={styles.card}>
           <Text style={styles.cardHeaderTitle}>Support Channels</Text>
 
-          <TouchableOpacity style={styles.channelRow} onPress={() => Linking.openURL('mailto:support@bharatagni.in')}>
+          <TouchableOpacity style={styles.channelRow} onPress={() => Linking.openURL('mailto:bharathavani3@gmail.com')}>
             <Text style={styles.channelIcon}>✉️</Text>
             <View style={{ flex: 1 }}>
               <Text style={styles.channelLabel}>Email Support</Text>
-              <Text style={styles.channelSub}>support@bharatagni.in</Text>
+              <Text style={styles.channelSub}>bharathavani3@gmail.com</Text>
             </View>
           </TouchableOpacity>
 

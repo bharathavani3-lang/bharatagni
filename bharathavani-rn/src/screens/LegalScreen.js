@@ -14,7 +14,7 @@ import { AppHeader } from '../components';
 const DOCS = {
   privacy: {
     title: 'Privacy Policy',
-    url: 'https://bharatagni.in/privacy.html',
+    url: 'https://bharathavani3-lang.github.io/bharatagni/privacy.html',
     updated: 'Last Updated: December 23, 2026',
     sections: [
       {
@@ -31,17 +31,17 @@ const DOCS = {
       },
       {
         heading: 'Retention, Deletion & Rights',
-        body: 'You can delete your account anytime inside Profile → Delete Account or at bharatagni.in/delete-account.html. Complete erasure requests are processed within 7 business days. Financial transaction records may be retained strictly as required by Indian tax laws. Users must be 18+.',
+        body: 'You can delete your account anytime inside Profile → Delete Account or at bharathavani3-lang.github.io/bharatagni/delete-account.html. Complete erasure requests are processed within 7 business days. Financial transaction records may be retained strictly as required by Indian tax laws. Users must be 18+.',
       },
       {
         heading: 'Grievance Officer & Contact',
-        body: 'Prathapaneni Roopchandu Chowdary\nEmail: contact@bharatagni.in · Support: support@bharatagni.in',
+        body: 'Prathapaneni Roopchandu Chowdary\nEmail: bharathavani3@gmail.com · Support: bharathavani3@gmail.com',
       },
     ],
   },
   terms: {
     title: 'Terms & Conditions',
-    url: 'https://bharatagni.in/terms.html',
+    url: 'https://bharathavani3-lang.github.io/bharatagni/terms.html',
     updated: 'Last Updated: December 23, 2026',
     sections: [
       {
@@ -62,7 +62,7 @@ const DOCS = {
       },
       {
         heading: 'Payments, Fees & Refunds',
-        body: 'Payments are processed via Razorpay. BharatAgni applies a 12% platform fee on partner payouts unless agreed otherwise. Undelivered/cancelled payment refund requests may be sent to support@bharatagni.in with your payment ID within 7 days.',
+        body: 'Payments are processed via Razorpay. BharatAgni applies a 12% platform fee on partner payouts unless agreed otherwise. Undelivered/cancelled payment refund requests may be sent to bharathavani3@gmail.com with your payment ID within 7 days.',
       },
       {
         heading: 'Partner Obligations & Prohibited Use',
@@ -76,7 +76,7 @@ const DOCS = {
   },
   deletion: {
     title: 'Account & Data Deletion',
-    url: 'https://bharatagni.in/delete-account.html',
+    url: 'https://bharathavani3-lang.github.io/bharatagni/delete-account.html',
     updated: 'App Package: in.bharathavani.app',
     sections: [
       {
@@ -89,7 +89,7 @@ const DOCS = {
       },
       {
         heading: 'Email Deletion Request',
-        body: 'To confirm full authentication-record erasure or if you uninstalled the app, email contact@bharatagni.in from your registered email. Requests are completed within 7 business days.',
+        body: 'To confirm full authentication-record erasure or if you uninstalled the app, email bharathavani3@gmail.com from your registered email. Requests are completed within 7 business days.',
       },
     ],
   },
